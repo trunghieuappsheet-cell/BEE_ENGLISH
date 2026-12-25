@@ -380,9 +380,13 @@
                     <button type="button" onclick="showHomePage()" class="inline-flex items-center gap-2 text-brand font-bold hover:underline">
                         <i class="fa fa-arrow-left"></i> Quay lại Trang chủ
                     </button>
-                    <button type="button" onclick="copyCurrentSubPageLink()" class="inline-flex items-center gap-1.5 bg-blue-50 text-brand border border-blue-200 hover:bg-blue-100 font-bold px-3 py-1.5 rounded-full text-xs transition" title="Sao chép đường dẫn trang con khóa học">
-                        <i class="fa fa-link"></i> <span id="coursePageLinkLabel">Sao chép link trang con</span>
-                    </button>
+                    <div class="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full pl-3 pr-1.5 py-1 text-xs max-w-full">
+                        <i class="fa fa-link text-brand shrink-0"></i>
+                        <a id="coursePageUrlDisplay" href="#" class="text-brand font-semibold truncate max-w-[220px] sm:max-w-[340px] hover:underline" title="Đường dẫn riêng của trang con khóa học"></a>
+                        <button type="button" onclick="copyCurrentSubPageLink()" class="bg-brand text-white font-bold px-2.5 py-1 rounded-full hover:opacity-90 transition shrink-0">
+                            <i class="fa fa-copy mr-1"></i>Sao chép
+                        </button>
+                    </div>
                 </div>
                 <div class="admin-only hidden flex flex-wrap items-center gap-2">
                     <button type="button" onclick="addCourseSubItem()" class="bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow hover:bg-emerald-700 inline-flex items-center gap-1.5">
@@ -436,9 +440,13 @@
                     <i class="fa fa-arrow-left"></i> Quay lại danh sách lộ trình khóa học
                 </button>
                 <div class="flex flex-wrap items-center gap-3">
-                    <button type="button" onclick="copyCurrentSubPageLink()" class="inline-flex items-center gap-1.5 bg-blue-50 text-brand border border-blue-200 hover:bg-blue-100 font-bold px-3 py-1.5 rounded-full text-xs transition" title="Sao chép đường dẫn chi tiết khóa học">
-                        <i class="fa fa-link"></i> <span>Sao chép link trang con</span>
-                    </button>
+                    <div class="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full pl-3 pr-1.5 py-1 text-xs max-w-full">
+                        <i class="fa fa-link text-brand shrink-0"></i>
+                        <a id="courseSubDetailUrlDisplay" href="#" class="text-brand font-semibold truncate max-w-[220px] sm:max-w-[340px] hover:underline" title="Đường dẫn riêng của trang chi tiết khóa học"></a>
+                        <button type="button" onclick="copyCurrentSubPageLink()" class="bg-brand text-white font-bold px-2.5 py-1 rounded-full hover:opacity-90 transition shrink-0">
+                            <i class="fa fa-copy mr-1"></i>Sao chép
+                        </button>
+                    </div>
                     <button type="button" onclick="showHomePage()" class="text-sm text-gray-600 font-bold hover:text-brand">
                         <i class="fa fa-home mr-1"></i> Về Trang chủ
                     </button>
@@ -3101,6 +3109,25 @@
             return slugifyVietnamese(sub.title) || sub.id || ("cap-do-" + (sIdx + 1));
         }
 
+        function buildFullSubPageUrl(hashStr) {
+            const cleanHash = hashStr.startsWith('#') ? hashStr : '#' + hashStr;
+            const base = (window.location.href || '').split('#')[0];
+            return base + cleanHash;
+        }
+
+        function copyCourseLinkByIndex(idx) {
+            const c = coursesArray[idx];
+            if (!c) return;
+            const fullUrl = buildFullSubPageUrl('#khoa-hoc/' + getCourseSlug(c, idx));
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fullUrl).then(() => {
+                    showCustomToast("Đã sao chép link riêng khóa học: #khoa-hoc/" + getCourseSlug(c, idx));
+                }).catch(() => fallbackCopyText(fullUrl));
+            } else {
+                fallbackCopyText(fullUrl);
+            }
+        }
+
         function setSubPageUrlHash(hashStr) {
             if (isHandlingUrlRoute) return;
             try {
@@ -3192,6 +3219,7 @@
             renderCoursesList();
             renderAchievementsSection();
             checkAuth();
+            if (currentConfig.siteTitle) document.title = currentConfig.siteTitle;
             if (!skipHashUpdate && (window.location.hash.startsWith('#khoa-hoc/') || window.location.hash === '#ve-chung-toi' || window.location.hash === '#doi-ngu-giao-vien')) {
                 setSubPageUrlHash('');
             }
@@ -3278,6 +3306,7 @@
             subContainer.innerHTML = '';
             course.subCourses.forEach((sub, sIdx) => {
                 const reverseClass = sIdx % 2 !== 0 ? 'md:flex-row-reverse' : 'md:flex-row';
+                const subHash = '#khoa-hoc/' + getCourseSlug(course, courseIdx) + '/' + getSubCourseSlug(sub, sIdx);
                 subContainer.insertAdjacentHTML('beforeend', `
                     <div class="flex flex-col ${reverseClass} gap-8 lg:gap-12 items-center relative">
                         <div class="admin-only hidden absolute -top-3 right-0 z-30">
@@ -3315,10 +3344,10 @@
                             <div data-sync-group="courseSub" data-sync-idx="${sIdx}" data-sync-field="desc" oninput="coursesArray[${courseIdx}].subCourses[${sIdx}].desc = this.innerHTML" class="editable rich-content text-gray-800 mb-6 text-justify leading-relaxed text-[15px] md:text-base">${sub.desc}</div>
 
                             <div class="flex flex-wrap items-center gap-3">
-                                <button type="button" onclick="openCourseSubDetailView(${sIdx})" class="border border-brand text-brand bg-white font-bold py-2.5 px-8 rounded-full hover:bg-brand hover:text-white transition text-sm shadow-sm inline-flex items-center gap-2">
+                                <a href="${subHash}" onclick="event.preventDefault(); openCourseSubDetailView(${sIdx});" class="border border-brand text-brand bg-white font-bold py-2.5 px-8 rounded-full hover:bg-brand hover:text-white transition text-sm shadow-sm inline-flex items-center gap-2">
                                     <span>Xem chi tiết</span>
                                     <i class="fa fa-arrow-right text-xs"></i>
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -3358,6 +3387,14 @@
             document.getElementById('coursePageView').classList.remove('hidden');
             const courseHash = '#khoa-hoc/' + getCourseSlug(course, idx);
             if (!skipHashUpdate) setSubPageUrlHash(courseHash);
+            const fullCourseUrl = buildFullSubPageUrl(courseHash);
+            const urlDisp = document.getElementById('coursePageUrlDisplay');
+            if (urlDisp) {
+                urlDisp.href = courseHash;
+                urlDisp.textContent = fullCourseUrl;
+            }
+            const cleanCourseTitle = stripHtmlTags(course.title);
+            if (cleanCourseTitle) document.title = cleanCourseTitle + " | " + (currentConfig.siteTitle || "STUDY BEE ENGLISH");
             checkAuth();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -3417,6 +3454,14 @@
             document.getElementById('courseSubDetailView').classList.remove('hidden');
             const subHash = '#khoa-hoc/' + getCourseSlug(coursesArray[cIdx], cIdx) + '/' + getSubCourseSlug(sub, subIdx);
             if (!skipHashUpdate) setSubPageUrlHash(subHash);
+            const fullSubUrl = buildFullSubPageUrl(subHash);
+            const subUrlDisp = document.getElementById('courseSubDetailUrlDisplay');
+            if (subUrlDisp) {
+                subUrlDisp.href = subHash;
+                subUrlDisp.textContent = fullSubUrl;
+            }
+            const cleanSubTitle = stripHtmlTags(sub.title);
+            if (cleanSubTitle) document.title = cleanSubTitle + " | " + (currentConfig.siteTitle || "STUDY BEE ENGLISH");
             checkAuth();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -4069,11 +4114,15 @@
             coursesArray.forEach((course, idx) => {
                 if (!course.id) course.id = "course_" + (idx + 1);
                 const reverseClass = idx % 2 !== 0 ? 'md:flex-row-reverse' : 'md:flex-row';
+                const courseHash = '#khoa-hoc/' + getCourseSlug(course, idx);
 
                 container.insertAdjacentHTML('beforeend', `
                     <div class="flex flex-col ${reverseClass} gap-8 lg:gap-12 items-center relative" data-course-index="${idx}">
                         <div class="admin-only hidden absolute -top-4 right-0 z-30">
                             <div class="flex items-center gap-2">
+                                <button type="button" onclick="copyCourseLinkByIndex(${idx})" class="bg-sky-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg hover:bg-sky-700 cursor-pointer" title="Sao chép link trang con khóa học">
+                                    <i class="fa fa-link mr-1"></i> Copy Link
+                                </button>
                                 <button type="button" onclick="openAssignCourseToMenuModal('${course.id}')" class="bg-purple-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg hover:bg-purple-700 cursor-pointer">
                                     <i class="fa fa-bars-staggered mr-1"></i> Gán lên Menu
                                 </button>
@@ -4113,10 +4162,10 @@
                             <div data-sync-group="course" data-sync-idx="${idx}" data-sync-field="desc" oninput="coursesArray[${idx}].desc = this.innerHTML" class="editable rich-content text-gray-800 mb-6 text-justify leading-relaxed text-[15px] md:text-base">${course.desc}</div>
                             
                             <div class="flex flex-wrap items-center gap-3">
-                                <button type="button" onclick="openCoursePageView('${course.id}')" class="border border-brand text-brand bg-white font-bold py-2.5 px-8 rounded-full hover:bg-brand hover:text-white transition text-sm shadow-sm inline-flex items-center gap-2 cursor-pointer">
+                                <a href="${courseHash}" onclick="event.preventDefault(); openCoursePageView('${course.id}');" class="border border-brand text-brand bg-white font-bold py-2.5 px-8 rounded-full hover:bg-brand hover:text-white transition text-sm shadow-sm inline-flex items-center gap-2 cursor-pointer">
                                     <span>Xem chi tiết</span>
                                     <i class="fa fa-arrow-right text-xs"></i>
-                                </button>
+                                </a>
                                 <a href="#tu-van" onclick="selectCourseInForm(${idx})" class="bg-yellow-400 text-brand font-extrabold py-2.5 px-6 rounded-full hover:bg-yellow-500 transition text-sm shadow-sm">
                                     Đăng ký tư vấn
                                 </a>
