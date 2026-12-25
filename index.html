@@ -376,9 +376,14 @@
         <div class="max-w-6xl mx-auto px-4">
             <!-- Thanh điều hướng & Nút Admin -->
             <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
-                <button type="button" onclick="showHomePage()" class="inline-flex items-center gap-2 text-brand font-bold hover:underline">
-                    <i class="fa fa-arrow-left"></i> Quay lại Trang chủ
-                </button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" onclick="showHomePage()" class="inline-flex items-center gap-2 text-brand font-bold hover:underline">
+                        <i class="fa fa-arrow-left"></i> Quay lại Trang chủ
+                    </button>
+                    <button type="button" onclick="copyCurrentSubPageLink()" class="inline-flex items-center gap-1.5 bg-blue-50 text-brand border border-blue-200 hover:bg-blue-100 font-bold px-3 py-1.5 rounded-full text-xs transition" title="Sao chép đường dẫn trang con khóa học">
+                        <i class="fa fa-link"></i> <span id="coursePageLinkLabel">Sao chép link trang con</span>
+                    </button>
+                </div>
                 <div class="admin-only hidden flex flex-wrap items-center gap-2">
                     <button type="button" onclick="addCourseSubItem()" class="bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow hover:bg-emerald-700 inline-flex items-center gap-1.5">
                         <i class="fa fa-plus-circle"></i> + Thêm cấp độ / khóa con
@@ -430,9 +435,14 @@
                 <button type="button" onclick="openCoursePageView(activeCourseId)" class="inline-flex items-center gap-2 text-brand font-bold hover:underline">
                     <i class="fa fa-arrow-left"></i> Quay lại danh sách lộ trình khóa học
                 </button>
-                <button type="button" onclick="showHomePage()" class="text-sm text-gray-600 font-bold hover:text-brand">
-                    <i class="fa fa-home mr-1"></i> Về Trang chủ
-                </button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" onclick="copyCurrentSubPageLink()" class="inline-flex items-center gap-1.5 bg-blue-50 text-brand border border-blue-200 hover:bg-blue-100 font-bold px-3 py-1.5 rounded-full text-xs transition" title="Sao chép đường dẫn chi tiết khóa học">
+                        <i class="fa fa-link"></i> <span>Sao chép link trang con</span>
+                    </button>
+                    <button type="button" onclick="showHomePage()" class="text-sm text-gray-600 font-bold hover:text-brand">
+                        <i class="fa fa-home mr-1"></i> Về Trang chủ
+                    </button>
+                </div>
             </div>
 
             <div class="bg-[#f4f6fb] rounded-2xl p-6 md:p-8 border border-gray-200 shadow-sm mb-8">
@@ -2727,8 +2737,10 @@
 
             initDefaultDataIfEmpty();
             renderAllSectionsSafely();
+            handleUrlRoute();
 
             await fetchConfigFromServer(false);
+            handleUrlRoute();
         }
 
         // 2. Áp dụng cấu hình chung & Thẻ Meta Open Graph lên DOM
@@ -3065,7 +3077,113 @@
             document.getElementById('teachersPageView').classList.add('hidden');
         }
 
-        function showHomePage() {
+        let isHandlingUrlRoute = false;
+
+        function slugifyVietnamese(str) {
+            const plain = stripHtmlTags(str || "")
+                .replace(/&nbsp;/gi, " ")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[đĐ]/g, "d")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "");
+            return plain;
+        }
+
+        function getCourseSlug(course, idx = 0) {
+            if (!course) return "khoa-hoc-" + (idx + 1);
+            return slugifyVietnamese(course.title) || course.id || ("khoa-hoc-" + (idx + 1));
+        }
+
+        function getSubCourseSlug(sub, sIdx = 0) {
+            if (!sub) return "cap-do-" + (sIdx + 1);
+            return slugifyVietnamese(sub.title) || sub.id || ("cap-do-" + (sIdx + 1));
+        }
+
+        function setSubPageUrlHash(hashStr) {
+            if (isHandlingUrlRoute) return;
+            try {
+                const targetHash = hashStr ? (hashStr.startsWith('#') ? hashStr : '#' + hashStr) : '';
+                if (window.location.hash !== targetHash) {
+                    if (targetHash) {
+                        history.pushState(null, "", targetHash);
+                    } else {
+                        history.pushState(null, "", window.location.pathname + window.location.search);
+                    }
+                }
+            } catch (e) {
+                try {
+                    if (hashStr) window.location.hash = hashStr;
+                } catch (e2) {}
+            }
+        }
+
+        function copyCurrentSubPageLink() {
+            const url = window.location.href;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showCustomToast("Đã sao chép link trang con: " + (window.location.hash || url));
+                }).catch(() => fallbackCopyText(url));
+            } else {
+                fallbackCopyText(url);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+                showCustomToast("Đã sao chép link trang con!");
+            } catch (e) {
+                showCustomToast("Link trang con: " + text);
+            }
+        }
+
+        function handleUrlRoute() {
+            const rawHash = decodeURIComponent(window.location.hash || "").trim();
+            if (!rawHash || rawHash === "#") return;
+            isHandlingUrlRoute = true;
+            try {
+                if (rawHash.startsWith("#khoa-hoc/")) {
+                    const parts = rawHash.slice("#khoa-hoc/".length).split("/").filter(Boolean);
+                    const courseSlug = parts[0] || "";
+                    const subSlug = parts[1] || "";
+
+                    let cIdx = coursesArray.findIndex((c, i) =>
+                        getCourseSlug(c, i) === courseSlug || c.id === courseSlug
+                    );
+                    if (cIdx >= 0) {
+                        openCoursePageView(coursesArray[cIdx].id, true);
+                        if (subSlug && Array.isArray(coursesArray[cIdx].subCourses)) {
+                            const sIdx = coursesArray[cIdx].subCourses.findIndex((s, i) =>
+                                getSubCourseSlug(s, i) === subSlug || s.id === subSlug
+                            );
+                            if (sIdx >= 0) {
+                                openCourseSubDetailView(sIdx, true);
+                            }
+                        }
+                    }
+                } else if (rawHash === "#ve-chung-toi") {
+                    openAboutPageView(true);
+                } else if (rawHash === "#doi-ngu-giao-vien") {
+                    openTeachersPageView(true);
+                }
+            } finally {
+                isHandlingUrlRoute = false;
+            }
+        }
+
+        window.addEventListener("hashchange", handleUrlRoute);
+        window.addEventListener("popstate", handleUrlRoute);
+
+        function showHomePage(skipHashUpdate = false) {
             hideAllMainViews();
             activeSubPageIndices = { parentIdx: null, childIdx: null };
             activeCourseId = null;
@@ -3074,9 +3192,12 @@
             renderCoursesList();
             renderAchievementsSection();
             checkAuth();
+            if (!skipHashUpdate && (window.location.hash.startsWith('#khoa-hoc/') || window.location.hash === '#ve-chung-toi' || window.location.hash === '#doi-ngu-giao-vien')) {
+                setSubPageUrlHash('');
+            }
         }
 
-        function openAboutPageView() {
+        function openAboutPageView(skipHashUpdate = false) {
             hideAllMainViews();
             activeSubPageIndices = { parentIdx: null, childIdx: null };
             activeCourseId = null;
@@ -3084,17 +3205,19 @@
             renderAboutPage();
             renderAchievementsSection();
             document.getElementById('aboutPageView').classList.remove('hidden');
+            if (!skipHashUpdate) setSubPageUrlHash('#ve-chung-toi');
             checkAuth();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function openTeachersPageView() {
+        function openTeachersPageView(skipHashUpdate = false) {
             hideAllMainViews();
             activeSubPageIndices = { parentIdx: null, childIdx: null };
             activeCourseId = null;
             activeSubCourseIdx = null;
             renderTeachersPage();
             document.getElementById('teachersPageView').classList.remove('hidden');
+            if (!skipHashUpdate) setSubPageUrlHash('#doi-ngu-giao-vien');
             checkAuth();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -3213,7 +3336,7 @@
             }
         }
 
-        function openCoursePageView(courseIdOrIdx) {
+        function openCoursePageView(courseIdOrIdx, skipHashUpdate = false) {
             let idx = -1;
             if (typeof courseIdOrIdx === 'number') {
                 idx = courseIdOrIdx;
@@ -3233,6 +3356,8 @@
 
             renderCoursePageContent(idx);
             document.getElementById('coursePageView').classList.remove('hidden');
+            const courseHash = '#khoa-hoc/' + getCourseSlug(course, idx);
+            if (!skipHashUpdate) setSubPageUrlHash(courseHash);
             checkAuth();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -3268,7 +3393,7 @@
             });
         }
 
-        function openCourseSubDetailView(subIdx) {
+        function openCourseSubDetailView(subIdx, skipHashUpdate = false) {
             const cIdx = findCourseIndexById(activeCourseId);
             if (cIdx < 0 || !coursesArray[cIdx].subCourses || !coursesArray[cIdx].subCourses[subIdx]) return;
             hideAllMainViews();
@@ -3290,6 +3415,8 @@
             }
 
             document.getElementById('courseSubDetailView').classList.remove('hidden');
+            const subHash = '#khoa-hoc/' + getCourseSlug(coursesArray[cIdx], cIdx) + '/' + getSubCourseSlug(sub, subIdx);
+            if (!skipHashUpdate) setSubPageUrlHash(subHash);
             checkAuth();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
