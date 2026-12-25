@@ -266,6 +266,9 @@
             <button type="button" id="openSettingsModalBtn" class="bg-blue-600 text-white font-bold px-4 py-2.5 rounded-full shadow-xl hover:bg-blue-700 transition flex items-center gap-1.5 text-sm">
                 <i class="fa fa-cogs"></i> Cài đặt Web, OG & AI
             </button>
+            <button type="button" onclick="syncFromGoogleSheetNow()" class="bg-indigo-600 text-white font-bold px-4 py-2.5 rounded-full shadow-xl hover:bg-indigo-700 transition flex items-center gap-1.5 text-sm">
+                <i class="fa fa-cloud-arrow-down"></i> Tải lại từ Sheet
+            </button>
             <button type="button" id="saveChangesBtn" class="bg-green-600 text-white font-bold px-6 py-2.5 rounded-full shadow-2xl hover:bg-green-700 transition flex items-center gap-2 text-sm">
                 <i class="fa fa-save"></i> LƯU GIAO DIỆN
             </button>
@@ -367,6 +370,113 @@
     </main>
 
     <!-- ================================================================= -->
+    <!-- KHUNG 1B: TRANG CON KHÓA HỌC (GIAO DIỆN CHUẨN MẪU DANH SÁCH LỘ TRÌNH) -->
+    <!-- ================================================================= -->
+    <main id="coursePageView" class="hidden min-h-[70vh] bg-[#f4f5f7] py-10 md:py-14">
+        <div class="max-w-6xl mx-auto px-4">
+            <!-- Thanh điều hướng & Nút Admin -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+                <button type="button" onclick="showHomePage()" class="inline-flex items-center gap-2 text-brand font-bold hover:underline">
+                    <i class="fa fa-arrow-left"></i> Quay lại Trang chủ
+                </button>
+                <div class="admin-only hidden flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="addCourseSubItem()" class="bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow hover:bg-emerald-700 inline-flex items-center gap-1.5">
+                        <i class="fa fa-plus-circle"></i> + Thêm cấp độ / khóa con
+                    </button>
+                    <button type="button" onclick="openAssignCourseToMenuModal(activeCourseId)" class="bg-purple-600 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow hover:bg-purple-700 inline-flex items-center gap-1.5">
+                        <i class="fa fa-bars-staggered"></i> Gán khóa học này lên Menu
+                    </button>
+                    <button type="button" onclick="openMenuManagerModal()" class="bg-blue-600 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow hover:bg-blue-700 inline-flex items-center gap-1.5">
+                        <i class="fa fa-sitemap"></i> Quản lý Menu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tiêu đề lớn căn giữa + Gạch chân vàng (giống mẫu Tiếng anh người lớn) -->
+            <div class="text-center mb-8">
+                <h1 id="coursePage_title_dom" oninput="syncActiveCourseField('title', this.innerHTML)" class="editable text-2xl md:text-4xl font-black text-brand uppercase inline-block"></h1>
+                <div class="w-36 h-1 bg-yellow-400 mt-3 mx-auto"></div>
+            </div>
+
+            <!-- 3 dòng giới thiệu chuẩn mẫu -->
+            <div id="coursePage_introBullets_dom" class="space-y-3 mb-14 text-gray-800 text-base md:text-lg max-w-5xl mx-auto"></div>
+
+            <!-- Danh sách các cấp độ / khóa học con xen kẽ Trái - Phải -->
+            <div id="courseSubItemsContainer" class="space-y-16 mb-14"></div>
+
+            <!-- Khối ghi chú / tổng quan bổ sung & Nút đăng ký -->
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3 mb-4">
+                    <h2 class="text-lg md:text-xl font-black text-brand uppercase">Thông tin bổ sung & Cam kết đầu ra</h2>
+                    <span class="admin-only hidden text-xs text-purple-700 font-bold"><i class="fa fa-pen mr-1"></i> Bấm trực tiếp vào nội dung bên dưới để soạn thảo</span>
+                </div>
+                <div id="coursePageContentArea" oninput="syncActiveCourseField('pageContent', this.innerHTML)" class="prose max-w-none rich-content text-gray-800 text-base leading-relaxed min-h-[120px]"></div>
+                <div class="mt-6 pt-4 border-t border-gray-100 text-center">
+                    <button type="button" onclick="registerActiveCourse()" class="bg-brand text-white font-extrabold py-3 px-9 rounded-full hover:opacity-95 transition text-sm md:text-base shadow-lg inline-flex items-center gap-2">
+                        <span>Đăng ký tư vấn khóa học này ngay</span>
+                        <i class="fa fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================================================================= -->
+    <!-- KHUNG 1C: TRANG CHI TIẾT CẤP ĐỘ / KHÓA HỌC CON (E1, E2, E3, E4...)-->
+    <!-- ================================================================= -->
+    <main id="courseSubDetailView" class="hidden min-h-[65vh] bg-white py-10 md:py-12">
+        <div class="max-w-5xl mx-auto px-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <button type="button" onclick="openCoursePageView(activeCourseId)" class="inline-flex items-center gap-2 text-brand font-bold hover:underline">
+                    <i class="fa fa-arrow-left"></i> Quay lại danh sách lộ trình khóa học
+                </button>
+                <button type="button" onclick="showHomePage()" class="text-sm text-gray-600 font-bold hover:text-brand">
+                    <i class="fa fa-home mr-1"></i> Về Trang chủ
+                </button>
+            </div>
+
+            <div class="bg-[#f4f6fb] rounded-2xl p-6 md:p-8 border border-gray-200 shadow-sm mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                    <div class="md:col-span-5 relative">
+                        <div class="rounded-2xl overflow-hidden border-2 border-gray-800 shadow-lg bg-white aspect-[16/10] relative">
+                            <img id="courseSubDetail_img_dom" src="" class="w-full h-full object-cover" alt="Sub Course">
+                            <div class="admin-only hidden absolute top-3 left-3 bg-gray-900/90 text-white p-2 rounded-lg text-center z-20">
+                                <button type="button" onclick="openActiveSubCourseCropper()" class="bg-yellow-400 text-black font-bold px-3 py-1 rounded text-xs hover:bg-yellow-500">
+                                    <i class="fa fa-crop mr-1"></i> Cắt & Đổi ảnh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:col-span-7 flex flex-col justify-center">
+                        <div class="mb-4">
+                            <div class="motto-badge px-6 py-2.5 rounded">
+                                <span class="motto-pin left-3"></span>
+                                <span class="motto-pin right-3"></span>
+                                <h1 id="courseSubDetail_title_dom" oninput="syncActiveSubCourseField('title', this.innerHTML)" class="editable font-black text-base md:text-xl uppercase tracking-wide text-yellow-400"></h1>
+                            </div>
+                        </div>
+                        <div id="courseSubDetail_desc_dom" oninput="syncActiveSubCourseField('desc', this.innerHTML)" class="editable rich-content text-gray-800 text-sm md:text-base leading-relaxed text-justify mb-6"></div>
+                        <div>
+                            <button type="button" onclick="registerActiveCourse()" class="bg-brand text-white font-extrabold py-2.5 px-7 rounded-full hover:opacity-95 transition text-sm shadow-md inline-flex items-center gap-2">
+                                <span>Đăng ký tư vấn lộ trình này</span>
+                                <i class="fa fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200">
+                <div class="flex items-center justify-between border-b border-gray-200 pb-3 mb-5">
+                    <h2 class="text-xl font-black text-brand uppercase">Nội dung chi tiết khóa học</h2>
+                    <span class="admin-only hidden text-xs text-purple-700 font-bold"><i class="fa fa-pen mr-1"></i> Bấm trực tiếp để chỉnh sửa nội dung</span>
+                </div>
+                <div id="courseSubDetail_content_dom" oninput="syncActiveSubCourseField('detailContent', this.innerHTML)" class="prose max-w-none rich-content text-gray-800 text-base leading-relaxed min-h-[240px]"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================================================================= -->
     <!-- KHUNG 2: TRANG "VỀ CHÚNG TÔI" (Thiết kế chuẩn theo mẫu Giới thiệu)-->
     <!-- ================================================================= -->
     <main id="aboutPageView" class="hidden bg-white">
@@ -444,8 +554,13 @@
                         NHỮNG THÀNH TỰU ĐÁNG TỰ HÀO
                     </h2>
                     <div class="w-32 h-1 bg-yellow-400 mx-auto mt-3"></div>
+                    <div class="admin-only hidden mt-4">
+                        <button type="button" onclick="addAchievementCard()" class="bg-purple-600 text-white text-xs font-bold px-4 py-2 rounded-lg shadow hover:bg-purple-700 transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa fa-plus-circle"></i> + Thêm Thành Tựu
+                        </button>
+                    </div>
                 </div>
-                <div id="aboutAchievementsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"></div>
+                <div id="aboutAchievementsContainer" class="flex flex-wrap justify-center gap-8"></div>
             </div>
         </section>
 
@@ -666,9 +781,14 @@
                         NHỮNG THÀNH TỰU ĐÁNG TỰ HÀO
                     </h2>
                     <div class="w-32 h-1 bg-yellow-400 mx-auto mt-3"></div>
+                    <div class="admin-only hidden mt-4">
+                        <button type="button" onclick="addAchievementCard()" class="bg-purple-600 text-white text-xs font-bold px-4 py-2 rounded-lg shadow hover:bg-purple-700 transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa fa-plus-circle"></i> + Thêm Thành Tựu
+                        </button>
+                    </div>
                 </div>
 
-                <div id="achievementsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"></div>
+                <div id="achievementsContainer" class="flex flex-wrap justify-center gap-8"></div>
             </div>
         </section>
 
@@ -711,12 +831,22 @@
                     <h2 data-key="formTitle" class="editable text-4xl md:text-5xl font-bold text-white mb-4 leading-tight">Bạn còn<br>câu hỏi khác?</h2>
                     <p data-key="formSubtitle" class="editable text-white text-lg font-medium opacity-90 mb-8">Hãy để lại thông tin, chúng tôi sẽ liên hệ và hỗ trợ xử lý mọi vướng mắc của bạn</p>
                     
-                    <!-- Hình ảnh Linh vật tách nền (PNG) giữ nguyên hiệu ứng chuyển động animate-bounce -->
+                    <!-- Hình ảnh Linh vật tách nền (PNG) hoặc Icon tùy chọn - giữ nguyên hiệu ứng chuyển động animate-bounce -->
                     <div class="mt-auto flex flex-col items-center justify-center relative group py-4">
                         <img id="dom_formMascot" src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" class="w-44 h-44 md:w-52 md:h-52 object-contain drop-shadow-2xl animate-bounce" alt="Mascot">
-                        <button type="button" onclick="openCropperModal('config', 'formMascot', NaN, 500, 500, 'Hình Ảnh Tách Nền (PNG) Chuyển Động Ở Form Tư Vấn', false)" class="admin-only hidden mt-2 bg-yellow-400 text-black text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg hover:bg-yellow-500">
-                            <i class="fa fa-camera mr-1"></i> Đổi ảnh tách nền (PNG)
-                        </button>
+                        <div id="dom_formMascotIconWrap" class="hidden w-44 h-44 md:w-52 md:h-52 items-center justify-center drop-shadow-2xl animate-bounce">
+                            <i id="dom_formMascotIcon" class="fa-solid fa-headset text-[115px] text-yellow-300"></i>
+                        </div>
+                        <div class="admin-only hidden mt-3 z-20">
+                            <div class="flex flex-wrap items-center justify-center gap-2">
+                                <button type="button" onclick="openCropperModal('config', 'formMascot', NaN, 500, 500, 'Hình Ảnh Tách Nền (PNG) Chuyển Động Ở Form Tư Vấn', false)" class="bg-yellow-400 text-black text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg hover:bg-yellow-500 cursor-pointer">
+                                    <i class="fa fa-camera mr-1"></i> Đổi ảnh (PNG)
+                                </button>
+                                <button type="button" onclick="openFormMascotIconPicker()" class="bg-white text-brand text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg hover:bg-blue-50 cursor-pointer">
+                                    <i class="fa fa-icons mr-1"></i> Đổi Icon
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1466,6 +1596,53 @@
             </div>
         </div>
     </div>
+
+    <!-- MODAL 10: GÁN KHÓA HỌC LÊN MENU NHANH -->
+    <div id="assignCourseMenuModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 relative">
+            <button type="button" onclick="document.getElementById('assignCourseMenuModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-black text-xl"><i class="fa fa-times"></i></button>
+            <h3 class="text-xl font-black text-brand mb-4 border-b pb-2"><i class="fa fa-bars-staggered mr-2"></i> Gán Khóa học lên Menu</h3>
+            <div class="space-y-4 text-sm">
+                <div>
+                    <label class="block font-bold mb-1 text-gray-700">Khóa học được chọn:</label>
+                    <div id="acm_courseName" class="p-2.5 bg-blue-50 text-brand font-bold rounded-lg border border-blue-200"></div>
+                </div>
+                <div>
+                    <label class="block font-bold mb-1 text-gray-700">Tên hiển thị trên Menu:</label>
+                    <input type="text" id="acm_menuTitle" placeholder="Nhập tên ngắn gọn hiển thị trên Menu" class="w-full border p-2.5 rounded-lg">
+                </div>
+                <div>
+                    <label class="block font-bold mb-1 text-gray-700">Vị trí gán trên Menu:</label>
+                    <select id="acm_targetParent" class="w-full border p-2.5 rounded-lg bg-white font-medium"></select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 border-t pt-4 mt-5">
+                <button type="button" onclick="document.getElementById('assignCourseMenuModal').classList.add('hidden')" class="px-4 py-2 border rounded-lg font-bold text-gray-600 text-sm">Hủy</button>
+                <button type="button" onclick="confirmAssignCourseToMenu()" class="bg-green-600 text-white font-bold px-5 py-2 rounded-lg hover:bg-green-700 text-sm shadow">
+                    <i class="fa fa-check mr-1"></i> Gán lên Menu & Lưu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 11: HỘP THOẠI XÁC NHẬN & THÔNG BÁO NỘI BỘ -->
+    <div id="customConfirmModal" class="hidden fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 relative">
+            <h3 class="text-lg font-black text-brand mb-3 flex items-center gap-2">
+                <i class="fa fa-circle-question text-yellow-500 text-xl"></i> Xác nhận thao tác
+            </h3>
+            <p id="customConfirmMessage" class="text-gray-700 text-sm leading-relaxed mb-6"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeCustomConfirm(false)" class="px-4 py-2 border rounded-lg font-bold text-gray-600 text-sm hover:bg-gray-50">Hủy</button>
+                <button type="button" onclick="closeCustomConfirm(true)" class="bg-red-600 text-white font-bold px-5 py-2 rounded-lg hover:bg-red-700 text-sm shadow">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="customToastBox" class="hidden fixed top-5 right-5 z-[70] max-w-sm bg-gray-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-gray-700 text-sm font-bold flex items-center gap-2.5">
+        <i id="customToastIcon" class="fa fa-check-circle text-emerald-400 text-base"></i>
+        <span id="customToastText"></span>
+    </div>
 <!-- Thư viện Swiper & Cropper JS -->
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
@@ -1474,6 +1651,31 @@
     <script>
         const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzy58U2WyTgO8Pia0JxVPLeAzEKV1yTsqAv2JDZQ8JSxA-OxNFqAfo_fGFhA5b-L7_x6w/exec";
         const CONFIG_CACHE_KEY = "studybee_config_cache_v6";
+
+        let isServerConfigLoaded = false;
+        let isSavingToSheet = false;
+        let pendingSaveAfterCurrent = false;
+        let lastServerConfig = {};
+        let brokenJsonKeys = new Set();
+
+        function safeGetStorage(key, fallback = null) {
+            try {
+                const v = localStorage.getItem(key);
+                return v !== null ? v : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+        function safeSetStorage(key, val) {
+            try {
+                localStorage.setItem(key, val);
+            } catch (e) {}
+        }
+        function safeRemoveStorage(key) {
+            try {
+                localStorage.removeItem(key);
+            } catch (e) {}
+        }
 
         const DEFAULT_BEE_FAVICON = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230c389b'/><circle cx='50' cy='50' r='30' fill='%23facc15'/><path d='M30 42h40M28 52h44M34 62h32' stroke='%230c389b' stroke-width='6' stroke-linecap='round'/><text x='50' y='88' font-family='Arial' font-weight='900' font-size='14' fill='%23ffffff' text-anchor='middle'>STUDY BEE</text></svg>";
         const DEFAULT_BEE_LOGO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 100'><rect width='84' height='84' x='8' y='8' rx='20' fill='%230c389b'/><circle cx='50' cy='50' r='26' fill='%23facc15'/><path d='M32 42h36M30 50h40M35 58h30' stroke='%230c389b' stroke-width='5' stroke-linecap='round'/><text x='108' y='48' font-family='Montserrat,Arial,sans-serif' font-weight='900' font-size='30' fill='%230c389b'>STUDY BEE</text><text x='108' y='78' font-family='Montserrat,Arial,sans-serif' font-weight='700' font-size='20' fill='%23eab308' letter-spacing='3'>ENGLISH</text></svg>";
@@ -1566,6 +1768,49 @@
         let adminLeadsList = [];
         let lastSearchMatchedItems = [];
         let activeSubPageIndices = { parentIdx: null, childIdx: null };
+        let activeCourseId = null;
+        let activeSubCourseIdx = null;
+        let pendingAssignCourseId = null;
+        let customConfirmCallback = null;
+        let customToastTimer = null;
+
+        function showCustomToast(message, isError = false) {
+            const box = document.getElementById('customToastBox');
+            const txt = document.getElementById('customToastText');
+            const ico = document.getElementById('customToastIcon');
+            if (!box || !txt) return;
+            txt.textContent = message;
+            if (ico) {
+                ico.className = isError
+                    ? 'fa fa-circle-exclamation text-red-400 text-base'
+                    : 'fa fa-check-circle text-emerald-400 text-base';
+            }
+            box.classList.remove('hidden');
+            if (customToastTimer) clearTimeout(customToastTimer);
+            customToastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+
+        function showCustomConfirm(message, onConfirm) {
+            const modal = document.getElementById('customConfirmModal');
+            const msgEl = document.getElementById('customConfirmMessage');
+            if (!modal || !msgEl) {
+                if (typeof onConfirm === 'function') onConfirm();
+                return;
+            }
+            msgEl.textContent = message;
+            customConfirmCallback = onConfirm;
+            modal.classList.remove('hidden');
+        }
+
+        function closeCustomConfirm(accepted) {
+            const modal = document.getElementById('customConfirmModal');
+            if (modal) modal.classList.add('hidden');
+            const cb = customConfirmCallback;
+            customConfirmCallback = null;
+            if (accepted && typeof cb === 'function') {
+                cb();
+            }
+        }
 
         let bannerSwiperInstance = null;
         let eventSwiperInstance = null;
@@ -1573,6 +1818,27 @@
         let cropper = null;
         let cropJob = { type: null, key: null, aspectRatio: 16/6, width: 1920, height: 720, isCircle: false };
         let activeReasonIconIndex = null;
+        let iconPickerMode = 'reason';
+        let autoSyncTimer = null;
+        let hasUnsavedInlineEdits = false;
+
+        function scheduleAutoSyncToSheet() {
+            if (safeGetStorage('role') !== 'admin') return;
+            if (!isServerConfigLoaded) return;
+            hasUnsavedInlineEdits = true;
+            const syncBadge = document.getElementById('syncStatusIndicator');
+            if (syncBadge) {
+                syncBadge.innerHTML = '<i class="fa fa-clock text-yellow-400"></i> Chờ đồng bộ Sheet...';
+                syncBadge.classList.remove('hidden');
+            }
+            if (autoSyncTimer) clearTimeout(autoSyncTimer);
+            autoSyncTimer = setTimeout(async () => {
+                if (hasUnsavedInlineEdits) {
+                    hasUnsavedInlineEdits = false;
+                    await saveAllToGoogleSheet(true);
+                }
+            }, 2200);
+        }
 
         const FONT_AWESOME_ICONS = [
             "fa-solid fa-flag", "fa-solid fa-file-lines", "fa-solid fa-users", "fa-solid fa-award",
@@ -1691,6 +1957,9 @@
                 og_url: window.location.origin || "https://studybeeenglish.edu.vn",
                 og_type: "website",
                 formMascot: "https://cdn-icons-png.flaticon.com/512/4712/4712109.png",
+                formMascotType: "image",
+                formMascotIcon: "fa-solid fa-headset",
+                formMascotColor: "#facc15",
                 aiChatIcon: "https://cdn-icons-png.flaticon.com/512/8943/8943377.png",
                 gemini_api_key: "",
                 email_cc: "studybeeenglishadmin01@gmail.com",
@@ -1755,14 +2024,14 @@
             if (!Array.isArray(menuArray) || menuArray.length === 0) {
                 menuArray = [
                     { id: "m1", title: "Về chúng tôi", type: "about", link: "#ve-chung-toi", content: "", children: [] },
-                    { id: "m2", title: "Tiếng Anh người lớn", type: "link", link: "#khoa-hoc-vip", content: "", children: [
+                    { id: "m2", title: "Tiếng Anh người lớn", type: "course", courseId: "course_1", link: "#khoa-hoc-vip", content: "", children: [
                         { id: "c1", title: "E1 - Giao tiếp cơ bản", type: "page", link: "", content: "<h2>Khóa học E1 - Giao tiếp cơ bản</h2><p>Dành cho người mất gốc hoặc mới bắt đầu, tập trung chuẩn hóa phát âm 44 âm IPA và phản xạ giao tiếp hàng ngày tại STUDY BEE ENGLISH.</p>" },
                         { id: "c2", title: "E2 - Giao tiếp tự tin", type: "page", link: "", content: "<h2>Khóa học E2 - Giao tiếp tự tin</h2><p>Mở rộng vốn từ vựng và cấu trúc câu thông dụng trong cuộc sống và công việc.</p>" },
                         { id: "c3", title: "E3 - Giao tiếp thành thạo", type: "page", link: "", content: "<h2>Khóa học E3 - Giao tiếp thành thạo</h2><p>Phát triển kỹ năng phản xạ nhanh, thuyết trình và làm việc trong môi trường quốc tế.</p>" },
                         { id: "c4", title: "E4 - Giao tiếp nâng cao", type: "page", link: "", content: "<h2>Khóa học E4 - Giao tiếp nâng cao</h2><p>Hoàn thiện kỹ năng đàm phán, tranh biện và giao tiếp chuyên sâu như người bản xứ.</p>" }
                     ]},
                     { id: "m3", title: "Luyện thi TOEIC", type: "link", link: "#khoa-hoc-vip", content: "", children: [] },
-                    { id: "m4", title: "Tiếng Anh trẻ em", type: "link", link: "#khoa-hoc-vip", content: "", children: [] },
+                    { id: "m4", title: "Tiếng Anh trẻ em", type: "course", courseId: "course_2", link: "#khoa-hoc-vip", content: "", children: [] },
                     { id: "m5", title: "Đội ngũ giáo viên", type: "teachers", link: "#doi-ngu-giao-vien", content: "", children: [] },
                     { id: "m6", title: "Thư viện", type: "link", link: "#tin-tuc", content: "", children: [] }
                 ];
@@ -1876,22 +2145,112 @@
                 ];
             }
 
+            const defaultAdultSubCourses = [
+                {
+                    id: "sub_e1",
+                    title: "E1 - Giao tiếp cơ bản",
+                    desc: "Khóa học chuẩn hóa phát âm dành cho người mất gốc, phát âm tiếng Anh chưa chuẩn, không có môi trường để thực hành,... Lộ trình tinh gọn cam kết đạt trình độ A1+ (theo khung tham chiếu trình độ ngôn ngữ chung của Châu Âu CEFR) chỉ sau 1,5 tháng.",
+                    detailContent: "<h3>E1 - Giao tiếp cơ bản (A1+)</h3><ul><li><b>Đối tượng:</b> Người mất gốc hoặc mới bắt đầu học lại tiếng Anh.</li><li><b>Nội dung:</b> Chuẩn hóa 44 âm IPA, xây dựng nền tảng từ vựng và mẫu câu giao tiếp thông dụng hàng ngày.</li><li><b>Cam kết đầu ra:</b> Đạt trình độ A1+ (CEFR) sau 1,5 tháng.</li></ul>",
+                    img: "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=800&q=80"
+                },
+                {
+                    id: "sub_e2",
+                    title: "E2 - Giao tiếp tự tin",
+                    desc: "Khóa học Giao tiếp tiếng Anh tự tin (Independent English) tại STUDY BEE ENGLISH giúp học viên tiến bộ nhảy vọt trong kỹ năng Nghe và Nói tiếng Anh để tự tin giao tiếp trong công việc và cuộc sống hàng ngày.",
+                    detailContent: "<h3>E2 - Giao tiếp tự tin (Independent English)</h3><ul><li><b>Mục tiêu:</b> Phản xạ nghe - nói trôi chảy theo các chủ đề đời sống và công sở.</li><li><b>Phương pháp:</b> Thực hành trực tiếp 1-1 hoặc nhóm nhỏ cùng giảng viên giàu kinh nghiệm.</li></ul>",
+                    img: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80"
+                },
+                {
+                    id: "sub_e3",
+                    title: "E3 - Giao tiếp thành thạo",
+                    desc: "Giao tiếp tiếng Anh thành thạo (Proficient English) giúp học viên mở rộng vốn từ vựng học thuật và công sở, thuyết trình mạch lạc và làm việc tự tin trong môi trường quốc tế.",
+                    detailContent: "<h3>E3 - Giao tiếp thành thạo (Proficient English)</h3><ul><li><b>Trọng tâm:</b> Phát triển tư duy phản biện, thuyết trình, viết báo cáo và email chuyên nghiệp.</li><li><b>Đầu ra:</b> Giao tiếp tự nhiên với đồng nghiệp và đối tác nước ngoài.</li></ul>",
+                    img: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&q=80"
+                },
+                {
+                    id: "sub_e4",
+                    title: "E4 - Giao tiếp nâng cao",
+                    desc: "Với <strong>38 buổi học</strong> cùng những Giảng viên dày dặn kinh nghiệm.<br>Các chặng học được thiết kế khoa học chính xác giúp học viên hoàn thiện kỹ năng đàm phán, tranh biện và giao tiếp chuyên sâu.",
+                    detailContent: "<h3>E4 - Giao tiếp nâng cao (38 buổi)</h3><ul><li><b>Thời lượng:</b> 38 buổi chuyên sâu cùng giảng viên giàu kinh nghiệm.</li><li><b>Chặng học khoa học:</b> Luyện đàm phán, phỏng vấn cấp quản lý và giao tiếp linh hoạt như người bản xứ.</li></ul>",
+                    img: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800&q=80"
+                }
+            ];
+
+            const defaultKidsSubCourses = [
+                {
+                    id: "sub_k1",
+                    title: "STARTERS - Làm quen & Phản xạ",
+                    desc: "Khóa học giúp bé làm quen với bảng chữ cái, phát âm chuẩn ngay từ đầu và hình thành phản xạ giao tiếp tiếng Anh tự nhiên qua các trò chơi tương tác trực tuyến.",
+                    detailContent: "<h3>Tiếng Anh Trẻ Em - Cấp độ Starters</h3><ul><li><b>Hình thức:</b> Lớp 1 kèm 1 hoặc 1 kèm 4 tương tác trực tiếp.</li><li><b>Mục tiêu:</b> Giúp bé yêu thích tiếng Anh, tự tin nói câu ngắn và phát âm chuẩn.</li></ul>",
+                    img: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&q=80"
+                },
+                {
+                    id: "sub_k2",
+                    title: "MOVERS - Giao tiếp & Phát triển 4 kỹ năng",
+                    desc: "Mở rộng vốn từ vựng theo chủ đề quen thuộc, rèn luyện đồng đều 4 kỹ năng Nghe – Nói – Đọc – Viết theo chuẩn lộ trình Cambridge.",
+                    detailContent: "<h3>Tiếng Anh Trẻ Em - Cấp độ Movers</h3><ul><li><b>Lộ trình:</b> 50 buổi học sinh động, bám sát khung năng lực Cambridge Movers.</li></ul>",
+                    img: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&q=80"
+                },
+                {
+                    id: "sub_k3",
+                    title: "FLYERS - Tự tin thuyết trình tiếng Anh",
+                    desc: "Giúp bé tự tin thuyết trình, kể chuyện bằng tiếng Anh và sẵn sàng chinh phục các chứng chỉ tiếng Anh thiếu nhi quốc tế.",
+                    detailContent: "<h3>Tiếng Anh Trẻ Em - Cấp độ Flyers</h3><ul><li><b>Cam kết:</b> Hoàn thiện kỹ năng giao tiếp tự tin và đạt mục tiêu chứng chỉ Cambridge Flyers.</li></ul>",
+                    img: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&q=80"
+                }
+            ];
+
             if (!Array.isArray(coursesArray) || coursesArray.length === 0) {
                 coursesArray = [
                     {
+                        id: "course_1",
                         title: "TIẾNG ANH GIAO TIẾP CHO NGƯỜI ĐI LÀM",
                         desc: "♦ <b>4 khoá</b> học trực tuyến, 1 giáo viên kèm 1 học viên với mục tiêu giúp học viên nắm vững các kiến thức cơ bản về từ vựng, ngữ pháp và 44 âm (theo bảng phiên âm quốc tế IPA). Sau khoá học, học viên có thể giao tiếp các chủ đề từ cơ bản đến nâng cao, từ cuộc sống hàng ngày (mua sắm, hỏi đường, nhà hàng, khách sạn,...) đến môi trường làm việc chuyên nghiệp (viết email, báo cáo, thuyết trình, đàm phán...).<br>♦ Đầu ra các khóa học tương đương các trình độ từ A1 đến B2 (theo khung tham chiếu CEFR)",
                         detailDesc: "<ul><li><b>Lộ trình cá nhân hóa:</b> Thiết kế riêng theo ngành nghề.</li><li><b>Thực hành thực tế:</b> Giao tiếp, viết email, thuyết trình, đàm phán.</li></ul>",
+                        pageContent: "<ul><li><b>Lộ trình cá nhân hóa:</b> Thiết kế riêng theo ngành nghề và mục tiêu công việc của từng học viên.</li><li><b>Cam kết đầu ra:</b> Chuẩn hóa phát âm 44 âm IPA, phản xạ giao tiếp tự nhiên tương đương A1–B2 (CEFR).</li></ul>",
                         img: "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=800&q=80"
                     },
                     {
+                        id: "course_2",
                         title: "TIẾNG ANH TRẺ EM ONLINE",
                         desc: "♦ <b>4 khoá học trực tuyến, với hình thức lớp 1-1 hoặc 1-4.</b> Mỗi khoá học kéo dài trong 50 buổi, với các chủ điểm ngữ pháp, từ vựng quen thuộc, giúp bé có thể ứng dụng ngay trong cuộc sống hàng ngày.<br>♦ Bé sẽ được phát triển toàn diện 4 kĩ năng: nghe, nói, đọc, viết; đặc biệt là kĩ năng giao tiếp. Phương pháp dạy học đa dạng, khơi gợi sự tò mò, hứng thú tìm hiểu ngôn ngữ của bé và giúp bé không còn ngại ngùng khi nói trước người khác.",
                         detailDesc: "<ul><li><b>Phương pháp phản xạ tự nhiên:</b> Học qua trò chơi, hình ảnh trực quan.</li></ul>",
+                        pageContent: "<ul><li><b>Hình thức linh hoạt:</b> Lớp 1 kèm 1 hoặc nhóm nhỏ 1 kèm 4, mỗi khóa gồm 50 buổi tương tác trực tiếp.</li><li><b>Phát triển toàn diện 4 kỹ năng:</b> Nghe, nói, đọc, viết bám sát lộ trình chuẩn Cambridge.</li></ul>",
                         img: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&q=80"
                     }
                 ];
             }
+            coursesArray.forEach((c, idx) => {
+                if (!c.id) c.id = "course_" + (idx + 1);
+                if (!c.pageContent) {
+                    c.pageContent = c.detailDesc || "<h3>Chi tiết khóa học</h3><p>Bấm vào đây để soạn nội dung bổ sung cho khóa học...</p>";
+                }
+                if (!Array.isArray(c.introBullets) || c.introBullets.length === 0) {
+                    c.introBullets = [
+                        "Học trực tiếp với giáo viên qua Zoom, Livestream.",
+                        "Là hình thức học kết hợp giữa khóa online, với các buổi học trực tiếp với giáo viên qua Zoom, Livestream.",
+                        "Khóa học theo sát quá trình học tập của học viên, đảm bảo kết quả đầu ra."
+                    ];
+                }
+                if (!Array.isArray(c.subCourses) || c.subCourses.length === 0) {
+                    const lowerTitle = stripHtmlTags(c.title).toLowerCase();
+                    if (lowerTitle.includes("trẻ em") || lowerTitle.includes("kid")) {
+                        c.subCourses = JSON.parse(JSON.stringify(defaultKidsSubCourses));
+                    } else if (idx === 0 || lowerTitle.includes("người đi làm") || lowerTitle.includes("người lớn") || lowerTitle.includes("giao tiếp")) {
+                        c.subCourses = JSON.parse(JSON.stringify(defaultAdultSubCourses));
+                    } else {
+                        c.subCourses = [
+                            {
+                                id: "sub_" + c.id + "_1",
+                                title: stripHtmlTags(c.title) + " - Cấp độ 1",
+                                desc: stripHtmlTags(c.desc) || "Mô tả lộ trình cấp độ 1 của khóa học.",
+                                detailContent: c.pageContent || "<h3>Chi tiết cấp độ 1</h3><p>Nhập nội dung chi tiết lộ trình học tại đây...</p>",
+                                img: c.img || "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80"
+                            }
+                        ];
+                    }
+                }
+            });
 
             if (!Array.isArray(teachersArray) || teachersArray.length === 0) {
                 teachersArray = [
@@ -2022,22 +2381,37 @@
             }
         }
 
+        function safeParseJsonField(val, fallback, keyName = "") {
+            if (val === undefined || val === null || val === "") return fallback;
+            if (typeof val === "object") return val;
+            try {
+                return JSON.parse(val);
+            } catch (e) {
+                if (keyName) {
+                    console.warn("JSON parse failed for key (preserving raw server value):", keyName, e);
+                    brokenJsonKeys.add(keyName);
+                }
+                return fallback;
+            }
+        }
+
         function parseConfigToArrays(cfg) {
-            try { if (cfg.menuData) menuArray = JSON.parse(cfg.menuData); } catch(e) {}
-            try { if (cfg.aboutPageData) aboutPageObj = JSON.parse(cfg.aboutPageData); } catch(e) {}
-            try { if (cfg.teacherPageData) teacherPageObj = JSON.parse(cfg.teacherPageData); } catch(e) {}
-            try { if (cfg.bannersData) bannersArray = JSON.parse(cfg.bannersData); } catch(e) {}
-            try { if (cfg.eventsData) eventsArray = JSON.parse(cfg.eventsData); } catch(e) {}
-            try { if (cfg.reasonsData) reasonsArray = JSON.parse(cfg.reasonsData); } catch(e) {}
-            try { if (cfg.coursesData) coursesArray = JSON.parse(cfg.coursesData); } catch(e) {}
-            try { if (cfg.teachersData) teachersArray = JSON.parse(cfg.teachersData); } catch(e) {}
-            try { if (cfg.achievementsData) achievementsArray = JSON.parse(cfg.achievementsData); } catch(e) {}
-            try { if (cfg.testimonialsData) testimonialsArray = JSON.parse(cfg.testimonialsData); } catch(e) {}
-            try { if (cfg.studentVideosData) studentVideosArray = JSON.parse(cfg.studentVideosData); } catch(e) {}
-            try { if (cfg.newsData) newsArray = JSON.parse(cfg.newsData); } catch(e) {}
-            try { if (cfg.communityData) communityArray = JSON.parse(cfg.communityData); } catch(e) {}
-            try { if (cfg.studentTypesData) studentTypesArray = JSON.parse(cfg.studentTypesData); } catch(e) {}
-            try { if (cfg.leadStatusesData) leadStatusesArray = JSON.parse(cfg.leadStatusesData); } catch(e) {}
+            brokenJsonKeys.clear();
+            menuArray = safeParseJsonField(cfg.menuData, [], 'menuData');
+            aboutPageObj = safeParseJsonField(cfg.aboutPageData, {}, 'aboutPageData');
+            teacherPageObj = safeParseJsonField(cfg.teacherPageData, {}, 'teacherPageData');
+            bannersArray = safeParseJsonField(cfg.bannersData, [], 'bannersData');
+            eventsArray = safeParseJsonField(cfg.eventsData, [], 'eventsData');
+            reasonsArray = safeParseJsonField(cfg.reasonsData, [], 'reasonsData');
+            coursesArray = safeParseJsonField(cfg.coursesData, [], 'coursesData');
+            teachersArray = safeParseJsonField(cfg.teachersData, [], 'teachersData');
+            achievementsArray = safeParseJsonField(cfg.achievementsData, [], 'achievementsData');
+            testimonialsArray = safeParseJsonField(cfg.testimonialsData, [], 'testimonialsData');
+            studentVideosArray = safeParseJsonField(cfg.studentVideosData, [], 'studentVideosData');
+            newsArray = safeParseJsonField(cfg.newsData, [], 'newsData');
+            communityArray = safeParseJsonField(cfg.communityData, [], 'communityData');
+            studentTypesArray = safeParseJsonField(cfg.studentTypesData, [], 'studentTypesData');
+            leadStatusesArray = safeParseJsonField(cfg.leadStatusesData, [], 'leadStatusesData');
         }
 
         function renderAllSectionsSafely() {
@@ -2056,15 +2430,84 @@
             try { renderStudentVideosSection(); } catch(e) { console.error("renderStudentVideosSection err:", e); }
             try { renderNewsSection(); } catch(e) { console.error("renderNewsSection err:", e); }
             try { renderCommunitySection(); } catch(e) { console.error("renderCommunitySection err:", e); }
+            try {
+                if (activeCourseId && !document.getElementById('coursePageView').classList.contains('hidden')) {
+                    const cIdx = findCourseIndexById(activeCourseId);
+                    if (cIdx >= 0) renderCoursePageContent(cIdx);
+                }
+            } catch(e) { console.error("renderCoursePageContent err:", e); }
             try { checkAuth(); } catch(e) { console.error("checkAuth err:", e); }
         }
 
-        // 1. Tải cấu hình (Thêm ?t=Date.now() và cache: 'no-store' để mọi trình duyệt mới luôn nhận được dữ liệu mới nhất)
+        // 1. Tải cấu hình từ Google Sheet (An toàn localStorage, chống đè dữ liệu & hỗ trợ tải lại thủ công)
+        async function fetchConfigFromServer(showNotify = false) {
+            const syncBadge = document.getElementById('syncStatusIndicator');
+            if (syncBadge && safeGetStorage('role') === 'admin') {
+                syncBadge.innerHTML = '<i class="fa fa-spinner fa-spin text-blue-400"></i> Đang tải từ Google Sheet...';
+                syncBadge.classList.remove('hidden');
+            }
+            try {
+                let res = await fetch(APPS_SCRIPT_URL + "?t=" + Date.now(), { redirect: "follow" });
+                if (!res.ok) throw new Error("Network error: " + res.status);
+                const rawConfig = await res.json();
+
+                if (!rawConfig || typeof rawConfig !== 'object' || Array.isArray(rawConfig) || rawConfig.error || rawConfig.success === false || Object.keys(rawConfig).length === 0) {
+                    throw new Error("Invalid or empty config payload from Google Sheet");
+                }
+
+                let fetchedConfig = {};
+                for (let k in rawConfig) {
+                    if (rawConfig[k] !== undefined && rawConfig[k] !== null) {
+                        fetchedConfig[k] = (typeof rawConfig[k] === 'object') ? JSON.stringify(rawConfig[k]) : String(rawConfig[k]);
+                    } else {
+                        fetchedConfig[k] = "";
+                    }
+                }
+                fetchedConfig.link_phone = normalizePhoneString(fetchedConfig.link_phone);
+
+                sanitizeLegacyEECData(fetchedConfig);
+
+                lastServerConfig = Object.assign({}, fetchedConfig);
+                currentConfig = Object.assign({}, fetchedConfig);
+                parseConfigToArrays(currentConfig);
+                initDefaultDataIfEmpty();
+                isServerConfigLoaded = true;
+                hasUnsavedInlineEdits = false;
+
+                safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(currentConfig));
+                renderAllSectionsSafely();
+
+                if (syncBadge && safeGetStorage('role') === 'admin') {
+                    syncBadge.innerHTML = '<i class="fa fa-check-circle"></i> Đã đồng bộ từ Google Sheet';
+                    syncBadge.classList.remove('hidden');
+                    setTimeout(() => syncBadge.classList.add('hidden'), 3000);
+                }
+                if (showNotify) {
+                    showCustomToast("Đã tải dữ liệu mới nhất từ Google Sheet thành công!");
+                }
+                return true;
+            } catch (e) {
+                console.error("Lỗi tải cấu hình từ Sheet:", e);
+                if (syncBadge && safeGetStorage('role') === 'admin') {
+                    syncBadge.innerHTML = '<i class="fa fa-triangle-exclamation text-amber-400"></i> Chưa kết nối được Google Sheet';
+                    syncBadge.classList.remove('hidden');
+                }
+                if (showNotify) {
+                    showCustomToast("Không thể tải dữ liệu từ Google Sheet. Hãy kiểm tra kết nối mạng hoặc quyền truy cập Apps Script!", true);
+                }
+                return false;
+            }
+        }
+
+        async function syncFromGoogleSheetNow() {
+            await fetchConfigFromServer(true);
+        }
+
         async function loadConfig() {
             initCountryCodesDropdown();
 
             try {
-                const cachedStr = localStorage.getItem(CONFIG_CACHE_KEY);
+                const cachedStr = safeGetStorage(CONFIG_CACHE_KEY);
                 if (cachedStr) {
                     const cachedObj = JSON.parse(cachedStr);
                     sanitizeLegacyEECData(cachedObj);
@@ -2076,28 +2519,7 @@
             initDefaultDataIfEmpty();
             renderAllSectionsSafely();
 
-            try {
-                let res = await fetch(APPS_SCRIPT_URL + "?t=" + Date.now(), { cache: "no-store" });
-                if (!res.ok) throw new Error("Network error");
-                const rawConfig = await res.json();
-                
-                let fetchedConfig = {};
-                for (let k in rawConfig) {
-                    fetchedConfig[k] = (rawConfig[k] !== undefined && rawConfig[k] !== null) ? String(rawConfig[k]) : "";
-                }
-                fetchedConfig.link_phone = normalizePhoneString(fetchedConfig.link_phone);
-
-                sanitizeLegacyEECData(fetchedConfig);
-
-                currentConfig = fetchedConfig;
-                parseConfigToArrays(currentConfig);
-                initDefaultDataIfEmpty();
-
-                localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(currentConfig));
-                renderAllSectionsSafely();
-            } catch (e) { 
-                console.error("Lỗi tải cấu hình từ Sheet:", e); 
-            }
+            await fetchConfigFromServer(false);
         }
 
         // 2. Áp dụng cấu hình chung & Thẻ Meta Open Graph lên DOM
@@ -2145,8 +2567,18 @@
             if (footerLogoImg) footerLogoImg.src = logoUrl;
 
             const mascotImg = document.getElementById('dom_formMascot');
+            const mascotIconWrap = document.getElementById('dom_formMascotIconWrap');
+            const mascotIconEl = document.getElementById('dom_formMascotIcon');
+            const isMascotIcon = (currentConfig.formMascotType === 'icon');
             if (mascotImg) {
                 mascotImg.src = String(currentConfig.formMascot || "https://cdn-icons-png.flaticon.com/512/4712/4712109.png");
+                mascotImg.classList.toggle('hidden', isMascotIcon);
+            }
+            if (mascotIconWrap && mascotIconEl) {
+                mascotIconWrap.classList.toggle('hidden', !isMascotIcon);
+                mascotIconWrap.classList.toggle('flex', isMascotIcon);
+                mascotIconEl.className = `${currentConfig.formMascotIcon || 'fa-solid fa-headset'} text-[115px]`;
+                mascotIconEl.style.color = currentConfig.formMascotColor || '#facc15';
             }
 
             const aiIconUrl = String(currentConfig.aiChatIcon || "https://cdn-icons-png.flaticon.com/512/8943/8943377.png");
@@ -2162,7 +2594,13 @@
                     el.innerHTML = cleanVal;
                 }
                 el.oninput = () => {
-                    currentConfig[key] = key.startsWith('footer') ? stripWhiteBackgroundHtml(el.innerHTML) : el.innerHTML;
+                    const updatedVal = key.startsWith('footer') ? stripWhiteBackgroundHtml(el.innerHTML) : el.innerHTML;
+                    currentConfig[key] = updatedVal;
+                    document.querySelectorAll(`[data-key="${key}"]`).forEach(other => {
+                        if (other !== el && other.innerHTML !== updatedVal) {
+                            other.innerHTML = updatedVal;
+                        }
+                    });
                 };
             });
 
@@ -2373,17 +2811,9 @@
 
         function navigateToCourseResult(idx) {
             document.getElementById('headerSearchResults').classList.add('hidden');
-            showHomePage();
-            setTimeout(() => {
-                const card = document.querySelector(`[data-course-index="${idx}"]`);
-                if (card) {
-                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    const detailBox = document.getElementById(`courseDetailBox_${idx}`);
-                    if (detailBox && detailBox.classList.contains('hidden')) {
-                        toggleCourseDetail(idx);
-                    }
-                }
-            }, 150);
+            if (coursesArray[idx]) {
+                openCoursePageView(coursesArray[idx].id);
+            }
         }
 
         function navigateToSubpageResult(pIdx, cIdx) {
@@ -2413,8 +2843,15 @@
         // 3. Chuyển đổi giữa các trang
         function hideAllMainViews() {
             harvestAllLiveDomEdits();
+            if (hasUnsavedInlineEdits && safeGetStorage('role') === 'admin') {
+                hasUnsavedInlineEdits = false;
+                if (autoSyncTimer) clearTimeout(autoSyncTimer);
+                saveAllToGoogleSheet(true);
+            }
             document.getElementById('homePageView').classList.add('hidden');
             document.getElementById('subPageView').classList.add('hidden');
+            document.getElementById('coursePageView').classList.add('hidden');
+            document.getElementById('courseSubDetailView').classList.add('hidden');
             document.getElementById('aboutPageView').classList.add('hidden');
             document.getElementById('teachersPageView').classList.add('hidden');
         }
@@ -2422,13 +2859,21 @@
         function showHomePage() {
             hideAllMainViews();
             activeSubPageIndices = { parentIdx: null, childIdx: null };
+            activeCourseId = null;
+            activeSubCourseIdx = null;
             document.getElementById('homePageView').classList.remove('hidden');
+            renderCoursesList();
+            renderAchievementsSection();
+            checkAuth();
         }
 
         function openAboutPageView() {
             hideAllMainViews();
             activeSubPageIndices = { parentIdx: null, childIdx: null };
+            activeCourseId = null;
+            activeSubCourseIdx = null;
             renderAboutPage();
+            renderAchievementsSection();
             document.getElementById('aboutPageView').classList.remove('hidden');
             checkAuth();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2437,6 +2882,8 @@
         function openTeachersPageView() {
             hideAllMainViews();
             activeSubPageIndices = { parentIdx: null, childIdx: null };
+            activeCourseId = null;
+            activeSubCourseIdx = null;
             renderTeachersPage();
             document.getElementById('teachersPageView').classList.remove('hidden');
             checkAuth();
@@ -2446,13 +2893,15 @@
         function openSubPageView(parentIdx, childIdx) {
             hideAllMainViews();
             activeSubPageIndices = { parentIdx, childIdx };
+            activeCourseId = null;
+            activeSubCourseIdx = null;
             const target = childIdx !== null ? menuArray[parentIdx].children[childIdx] : menuArray[parentIdx];
             const subView = document.getElementById('subPageView');
             const contentArea = document.getElementById('subPageContentArea');
             subView.classList.remove('hidden');
             contentArea.innerHTML = target.content || `<h2>${target.title}</h2><p>Nhập nội dung cho trang này...</p>`;
             
-            if (localStorage.getItem('role') === 'admin') {
+            if (safeGetStorage('role') === 'admin') {
                 contentArea.contentEditable = "true";
                 contentArea.classList.add('editable', 'is-admin');
                 contentArea.oninput = () => {
@@ -2460,6 +2909,214 @@
                 };
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function findCourseIndexById(courseId) {
+            return coursesArray.findIndex(c => c.id === courseId);
+        }
+
+        function renderCoursePageContent(courseIdx) {
+            const course = coursesArray[courseIdx];
+            if (!course) return;
+            if (!Array.isArray(course.introBullets) || course.introBullets.length === 0) {
+                course.introBullets = [
+                    "Học trực tiếp với giáo viên qua Zoom, Livestream.",
+                    "Là hình thức học kết hợp giữa khóa online, với các buổi học trực tiếp với giáo viên qua Zoom, Livestream.",
+                    "Khóa học theo sát quá trình học tập của học viên, đảm bảo kết quả đầu ra."
+                ];
+            }
+            if (!Array.isArray(course.subCourses)) {
+                course.subCourses = [];
+            }
+
+            document.getElementById('coursePage_title_dom').innerHTML = course.title || "";
+
+            const bulletsBox = document.getElementById('coursePage_introBullets_dom');
+            bulletsBox.innerHTML = '';
+            course.introBullets.forEach((bText, bIdx) => {
+                bulletsBox.insertAdjacentHTML('beforeend', `
+                    <div class="flex items-start gap-2.5">
+                        <i class="fa-regular fa-circle-check text-brand text-xl mt-1 shrink-0 font-bold"></i>
+                        <div data-sync-group="courseIntroBullet" data-sync-idx="${bIdx}" oninput="coursesArray[${courseIdx}].introBullets[${bIdx}] = this.innerHTML" class="editable flex-1">${bText}</div>
+                    </div>
+                `);
+            });
+
+            const subContainer = document.getElementById('courseSubItemsContainer');
+            subContainer.innerHTML = '';
+            course.subCourses.forEach((sub, sIdx) => {
+                const reverseClass = sIdx % 2 !== 0 ? 'md:flex-row-reverse' : 'md:flex-row';
+                subContainer.insertAdjacentHTML('beforeend', `
+                    <div class="flex flex-col ${reverseClass} gap-8 lg:gap-12 items-center relative">
+                        <div class="admin-only hidden absolute -top-3 right-0 z-30">
+                            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); deleteCourseSubItem(${sIdx});" class="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg hover:bg-red-700 cursor-pointer">
+                                <i class="fa fa-trash mr-1"></i> Xóa khóa con
+                            </button>
+                        </div>
+
+                        <div class="w-full md:w-1/2 relative">
+                            <div onclick="if(safeGetStorage('role')!=='admin') openCourseSubDetailView(${sIdx});" class="relative rounded-2xl overflow-hidden border-2 border-gray-800 shadow-lg bg-white aspect-[16/10] cursor-pointer group">
+                                <img src="${sub.img || course.img}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="${stripHtmlTags(sub.title)}">
+                                
+                                <div class="absolute -bottom-2 -left-2 pointer-events-none flex flex-col gap-1.5 z-10">
+                                    <div class="w-14 h-5 bg-brand border-b-4 border-r-4 border-yellow-400 rounded-r-full transform rotate-45 -translate-x-3"></div>
+                                    <div class="w-16 h-5 bg-brand border-b-4 border-r-4 border-yellow-400 rounded-r-full transform rotate-45 -translate-x-1"></div>
+                                </div>
+
+                                <div class="admin-only hidden absolute top-3 left-3 bg-gray-900/90 text-white p-2 rounded-lg text-center z-20">
+                                    <button type="button" onclick="event.stopPropagation(); openCropperModal('courseSubImg', ${sIdx}, 16/10, 800, 500, 'Ảnh Khóa Con #${sIdx+1} (Chuẩn: 800x500px - 16:10)', false)" class="bg-yellow-400 text-black font-bold px-3 py-1 rounded text-xs hover:bg-yellow-500">
+                                        <i class="fa fa-crop mr-1"></i> Cắt & Đổi ảnh
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="w-full md:w-1/2 flex flex-col justify-center">
+                            <div class="mb-5 pt-2">
+                                <div class="motto-badge px-6 py-3 rounded">
+                                    <span class="motto-pin left-3"></span>
+                                    <span class="motto-pin right-3"></span>
+                                    <h3 data-sync-group="courseSub" data-sync-idx="${sIdx}" data-sync-field="title" oninput="coursesArray[${courseIdx}].subCourses[${sIdx}].title = this.innerHTML" class="editable font-black text-base md:text-lg uppercase tracking-wide text-yellow-400">${sub.title}</h3>
+                                </div>
+                            </div>
+
+                            <div data-sync-group="courseSub" data-sync-idx="${sIdx}" data-sync-field="desc" oninput="coursesArray[${courseIdx}].subCourses[${sIdx}].desc = this.innerHTML" class="editable rich-content text-gray-800 mb-6 text-justify leading-relaxed text-[15px] md:text-base">${sub.desc}</div>
+
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="button" onclick="openCourseSubDetailView(${sIdx})" class="border border-brand text-brand bg-white font-bold py-2.5 px-8 rounded-full hover:bg-brand hover:text-white transition text-sm shadow-sm inline-flex items-center gap-2">
+                                    <span>Xem chi tiết</span>
+                                    <i class="fa fa-arrow-right text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            });
+
+            const contentArea = document.getElementById('coursePageContentArea');
+            contentArea.innerHTML = course.pageContent || course.detailDesc || "<h3>Thông tin khóa học</h3><p>Nhập nội dung bổ sung cho khóa học này...</p>";
+            if (safeGetStorage('role') === 'admin') {
+                contentArea.contentEditable = "true";
+                contentArea.classList.add('editable', 'is-admin');
+            } else {
+                contentArea.contentEditable = "false";
+                contentArea.classList.remove('editable', 'is-admin');
+            }
+        }
+
+        function openCoursePageView(courseIdOrIdx) {
+            let idx = -1;
+            if (typeof courseIdOrIdx === 'number') {
+                idx = courseIdOrIdx;
+            } else {
+                idx = findCourseIndexById(courseIdOrIdx);
+            }
+            if (idx < 0 || !coursesArray[idx]) {
+                showCustomToast("Khóa học này không còn tồn tại hoặc đã bị xóa.", true);
+                showHomePage();
+                return;
+            }
+            hideAllMainViews();
+            activeSubPageIndices = { parentIdx: null, childIdx: null };
+            activeSubCourseIdx = null;
+            const course = coursesArray[idx];
+            activeCourseId = course.id;
+
+            renderCoursePageContent(idx);
+            document.getElementById('coursePageView').classList.remove('hidden');
+            checkAuth();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function addCourseSubItem() {
+            const cIdx = findCourseIndexById(activeCourseId);
+            if (cIdx < 0) return;
+            if (!Array.isArray(coursesArray[cIdx].subCourses)) coursesArray[cIdx].subCourses = [];
+            const num = coursesArray[cIdx].subCourses.length + 1;
+            coursesArray[cIdx].subCourses.push({
+                id: "sub_" + Date.now(),
+                title: `Cấp độ ${num} - Khóa học mới`,
+                desc: "Nhập mô tả ngắn gọn về mục tiêu và lộ trình của cấp độ này tại đây...",
+                detailContent: `<h3>Chi tiết Cấp độ ${num}</h3><p>Nhập nội dung chi tiết bài học, thời lượng và cam kết đầu ra...</p>`,
+                img: coursesArray[cIdx].img || "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80"
+            });
+            renderCoursePageContent(cIdx);
+            checkAuth();
+            await saveAllToGoogleSheet(true);
+            showCustomToast("Đã thêm cấp độ khóa học con mới!");
+        }
+
+        function deleteCourseSubItem(subIdx) {
+            const cIdx = findCourseIndexById(activeCourseId);
+            if (cIdx < 0) return;
+            showCustomConfirm("Bạn có chắc chắn muốn xóa cấp độ khóa học con này?", async () => {
+                coursesArray[cIdx].subCourses.splice(subIdx, 1);
+                renderCoursePageContent(cIdx);
+                checkAuth();
+                await saveAllToGoogleSheet(true);
+                showCustomToast("Đã xóa cấp độ khóa học con!");
+            });
+        }
+
+        function openCourseSubDetailView(subIdx) {
+            const cIdx = findCourseIndexById(activeCourseId);
+            if (cIdx < 0 || !coursesArray[cIdx].subCourses || !coursesArray[cIdx].subCourses[subIdx]) return;
+            hideAllMainViews();
+            activeSubCourseIdx = subIdx;
+            const sub = coursesArray[cIdx].subCourses[subIdx];
+
+            document.getElementById('courseSubDetail_img_dom').src = sub.img || coursesArray[cIdx].img || "";
+            document.getElementById('courseSubDetail_title_dom').innerHTML = sub.title || "";
+            document.getElementById('courseSubDetail_desc_dom').innerHTML = sub.desc || "";
+            const contentArea = document.getElementById('courseSubDetail_content_dom');
+            contentArea.innerHTML = sub.detailContent || `<h3>${stripHtmlTags(sub.title)}</h3><p>Nhập nội dung chi tiết cho khóa học này...</p>`;
+
+            if (safeGetStorage('role') === 'admin') {
+                contentArea.contentEditable = "true";
+                contentArea.classList.add('editable', 'is-admin');
+            } else {
+                contentArea.contentEditable = "false";
+                contentArea.classList.remove('editable', 'is-admin');
+            }
+
+            document.getElementById('courseSubDetailView').classList.remove('hidden');
+            checkAuth();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function syncActiveSubCourseField(field, htmlVal) {
+            const cIdx = findCourseIndexById(activeCourseId);
+            if (cIdx < 0 || activeSubCourseIdx === null) return;
+            const sub = coursesArray[cIdx]?.subCourses?.[activeSubCourseIdx];
+            if (sub) sub[field] = htmlVal;
+        }
+
+        function openActiveSubCourseCropper() {
+            if (activeSubCourseIdx === null) return;
+            openCropperModal('courseSubImg', activeSubCourseIdx, 16/10, 800, 500, `Ảnh Khóa Con #${activeSubCourseIdx+1} (Chuẩn: 800x500px - 16:10)`, false);
+        }
+
+        function syncActiveCourseField(field, htmlVal) {
+            if (!activeCourseId) return;
+            const idx = findCourseIndexById(activeCourseId);
+            if (idx < 0) return;
+            coursesArray[idx][field] = htmlVal;
+            if (field === 'pageContent') {
+                coursesArray[idx].detailDesc = htmlVal;
+            }
+            if (field === 'title') {
+                syncCourseDropdown();
+            }
+        }
+
+        function registerActiveCourse() {
+            const idx = findCourseIndexById(activeCourseId);
+            showHomePage();
+            if (idx >= 0) selectCourseInForm(idx);
+            setTimeout(() => {
+                const formSec = document.getElementById('tu-van');
+                if (formSec) formSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 120);
         }
 
         // 3B. Render Trang "VỀ CHÚNG TÔI"
@@ -2641,6 +3298,9 @@
             } else if (target.type === 'teachers') {
                 e.preventDefault();
                 openTeachersPageView();
+            } else if (target.type === 'course') {
+                e.preventDefault();
+                openCoursePageView(target.courseId);
             } else if (target.type === 'page') {
                 e.preventDefault();
                 openSubPageView(parentIdx, childIdx);
@@ -2654,41 +3314,93 @@
             document.getElementById('menuManagerModal').classList.remove('hidden');
         }
 
+        function buildCourseSelectOptionsHtml(selectedId) {
+            if (!coursesArray || coursesArray.length === 0) {
+                return '<option value="">-- Chưa có khóa học nào --</option>';
+            }
+            return coursesArray.map(c => {
+                const label = stripHtmlTags(c.title).replace(/"/g, '&quot;');
+                return `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+        }
+
+        function onMenuTypeChange(parentIdx, childIdx, newType) {
+            const target = (childIdx !== null) ? menuArray[parentIdx].children[childIdx] : menuArray[parentIdx];
+            target.type = newType;
+            if (newType === 'course' && !target.courseId && coursesArray.length > 0) {
+                target.courseId = coursesArray[0].id;
+                if (target.title === 'Mục mới' || target.title === 'Trang con mới') {
+                    target.title = stripHtmlTags(coursesArray[0].title);
+                }
+            }
+            renderMenuManagerList();
+        }
+
+        function onMenuCourseSelect(parentIdx, childIdx, courseId) {
+            const target = (childIdx !== null) ? menuArray[parentIdx].children[childIdx] : menuArray[parentIdx];
+            target.courseId = courseId;
+            const c = coursesArray.find(item => item.id === courseId);
+            if (c && (target.title === 'Mục mới' || target.title === 'Trang con mới')) {
+                target.title = stripHtmlTags(c.title);
+                renderMenuManagerList();
+            }
+        }
+
         function renderMenuManagerList() {
             const list = document.getElementById('menuManagerList');
             list.innerHTML = '';
 
             menuArray.forEach((item, idx) => {
-                const childrenHtml = (item.children || []).map((child, cIdx) => `
+                const childrenHtml = (item.children || []).map((child, cIdx) => {
+                    const safeChildTitle = String(child.title || '').replace(/"/g, '&quot;');
+                    const activeChildCourseId = child.courseId || (coursesArray[0] ? coursesArray[0].id : '');
+                    return `
                     <div class="flex flex-wrap items-center gap-2 pl-6 pt-2 border-t border-dashed border-gray-200">
                         <span class="text-xs font-bold text-purple-600">↳ Trang con:</span>
-                        <input type="text" value="${child.title}" oninput="menuArray[${idx}].children[${cIdx}].title = this.value" placeholder="Tên trang con" class="border p-1.5 rounded flex-1">
-                        <select onchange="menuArray[${idx}].children[${cIdx}].type = this.value; renderMenuManagerList();" class="border p-1.5 rounded text-xs">
+                        <input type="text" value="${safeChildTitle}" oninput="menuArray[${idx}].children[${cIdx}].title = this.value" placeholder="Tên trang con" class="border p-1.5 rounded flex-1 min-w-[140px]">
+                        <select onchange="onMenuTypeChange(${idx}, ${cIdx}, this.value)" class="border p-1.5 rounded text-xs font-bold">
                             <option value="page" ${child.type === 'page' ? 'selected' : ''}>Trang con tự soạn</option>
+                            <option value="course" ${child.type === 'course' ? 'selected' : ''}>Trang con Khóa học</option>
                             <option value="link" ${child.type === 'link' ? 'selected' : ''}>Link chuyển hướng</option>
                         </select>
                         ${child.type === 'link' ? `
                             <input type="text" value="${child.link || ''}" oninput="menuArray[${idx}].children[${cIdx}].link = this.value" placeholder="URL hoặc #id" class="border p-1.5 rounded w-40 text-xs">
+                        ` : child.type === 'course' ? `
+                            <select onchange="onMenuCourseSelect(${idx}, ${cIdx}, this.value)" class="border p-1.5 rounded text-xs max-w-[200px] bg-blue-50 text-brand font-bold">
+                                ${buildCourseSelectOptionsHtml(activeChildCourseId)}
+                            </select>
+                            <button type="button" onclick="document.getElementById('menuManagerModal').classList.add('hidden'); openCoursePageView(menuArray[${idx}].children[${cIdx}].courseId || '${activeChildCourseId}');" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded text-xs font-bold hover:bg-emerald-700">Mở trang khóa học</button>
                         ` : `
                             <button type="button" onclick="document.getElementById('menuManagerModal').classList.add('hidden'); openSubPageView(${idx}, ${cIdx});" class="bg-blue-100 text-blue-700 px-2.5 py-1.5 rounded text-xs font-bold hover:bg-blue-200">Soạn nội dung</button>
                         `}
                         <button type="button" onclick="menuArray[${idx}].children.splice(${cIdx}, 1); renderMenuManagerList();" class="text-red-600 px-2 py-1 hover:bg-red-50 rounded"><i class="fa fa-trash"></i></button>
                     </div>
-                `).join('');
+                `;
+                }).join('');
+
+                const safeItemTitle = String(item.title || '').replace(/"/g, '&quot;');
+                const activeItemCourseId = item.courseId || (coursesArray[0] ? coursesArray[0].id : '');
 
                 list.insertAdjacentHTML('beforeend', `
                     <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-2">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="font-bold text-brand">#${idx + 1}</span>
-                            <input type="text" value="${item.title}" oninput="menuArray[${idx}].title = this.value" placeholder="Tên mục lục" class="border p-2 rounded-lg font-bold flex-1">
-                            <select onchange="menuArray[${idx}].type = this.value; renderMenuManagerList();" class="border p-2 rounded-lg text-xs font-bold">
+                            <input type="text" value="${safeItemTitle}" oninput="menuArray[${idx}].title = this.value" placeholder="Tên mục lục" class="border p-2 rounded-lg font-bold flex-1 min-w-[140px]">
+                            <select onchange="onMenuTypeChange(${idx}, null, this.value)" class="border p-2 rounded-lg text-xs font-bold">
                                 <option value="link" ${item.type === 'link' ? 'selected' : ''}>Link / Mục trên trang chủ</option>
+                                <option value="course" ${item.type === 'course' ? 'selected' : ''}>Trang con Khóa học</option>
                                 <option value="about" ${item.type === 'about' ? 'selected' : ''}>Trang Về chúng tôi (Chuẩn mẫu)</option>
                                 <option value="teachers" ${item.type === 'teachers' ? 'selected' : ''}>Trang Đội ngũ giáo viên (Chuẩn mẫu)</option>
                                 <option value="page" ${item.type === 'page' ? 'selected' : ''}>Mở Trang riêng tự soạn</option>
                             </select>
                             ${item.type === 'link' ? `
                                 <input type="text" value="${item.link || ''}" oninput="menuArray[${idx}].link = this.value" placeholder="#khoa-hoc-vip hoặc https://..." class="border p-2 rounded-lg w-44 text-xs">
+                            ` : ''}
+                            ${item.type === 'course' ? `
+                                <select onchange="onMenuCourseSelect(${idx}, null, this.value)" class="border p-2 rounded-lg text-xs max-w-[200px] bg-blue-50 text-brand font-bold">
+                                    ${buildCourseSelectOptionsHtml(activeItemCourseId)}
+                                </select>
+                                <button type="button" onclick="document.getElementById('menuManagerModal').classList.add('hidden'); openCoursePageView(menuArray[${idx}].courseId || '${activeItemCourseId}');" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs font-bold">Mở khóa học</button>
                             ` : ''}
                             ${item.type === 'page' ? `
                                 <button type="button" onclick="document.getElementById('menuManagerModal').classList.add('hidden'); openSubPageView(${idx}, null);" class="bg-blue-600 text-white px-3 py-2 rounded-lg text-xs font-bold">Soạn trang</button>
@@ -2706,6 +3418,55 @@
                     </div>
                 `);
             });
+        }
+
+        function openAssignCourseToMenuModal(courseId) {
+            const c = coursesArray.find(item => item.id === courseId);
+            if (!c) return;
+            pendingAssignCourseId = courseId;
+            const cleanTitle = stripHtmlTags(c.title);
+            document.getElementById('acm_courseName').textContent = cleanTitle;
+            document.getElementById('acm_menuTitle').value = cleanTitle;
+
+            const sel = document.getElementById('acm_targetParent');
+            sel.innerHTML = '<option value="ROOT">Gán trực tiếp làm Mục lục chính trên thanh Menu</option>';
+            menuArray.forEach((m, idx) => {
+                sel.insertAdjacentHTML('beforeend', `<option value="${idx}">Gán làm Trang con dưới mục: "${stripHtmlTags(m.title)}"</option>`);
+            });
+
+            document.getElementById('assignCourseMenuModal').classList.remove('hidden');
+        }
+
+        async function confirmAssignCourseToMenu() {
+            if (!pendingAssignCourseId) return;
+            const titleVal = document.getElementById('acm_menuTitle').value.trim();
+            if (!titleVal) {
+                showCustomToast("Vui lòng nhập tên hiển thị trên Menu!", true);
+                return;
+            }
+            const targetParent = document.getElementById('acm_targetParent').value;
+            const newNode = {
+                id: 'mc_' + Date.now(),
+                title: titleVal,
+                type: 'course',
+                courseId: pendingAssignCourseId,
+                link: '',
+                content: '',
+                children: []
+            };
+
+            if (targetParent === 'ROOT') {
+                menuArray.push(newNode);
+            } else {
+                const pIdx = Number(targetParent);
+                if (!menuArray[pIdx].children) menuArray[pIdx].children = [];
+                menuArray[pIdx].children.push(newNode);
+            }
+
+            renderNavigationMenu();
+            document.getElementById('assignCourseMenuModal').classList.add('hidden');
+            await saveAllToGoogleSheet(true);
+            showCustomToast(`Đã gán khóa học "${titleVal}" lên Menu thành công!`);
         }
 
         function addMainMenu() {
@@ -2853,7 +3614,7 @@
         }
 
         function handleEventClick(e, idx) {
-            if (localStorage.getItem('role') === 'admin') {
+            if (safeGetStorage('role') === 'admin') {
                 e.preventDefault();
                 editEventLink(idx);
                 return false;
@@ -2911,9 +3672,19 @@
         }
 
         function handleIconClick(idx) {
-            if (localStorage.getItem('role') !== 'admin') return;
+            if (safeGetStorage('role') !== 'admin') return;
+            iconPickerMode = 'reason';
             activeReasonIconIndex = idx;
             document.getElementById('iconColorPicker').value = reasonsArray[idx].color || "#0c389b";
+            filterIcons('');
+            document.getElementById('iconPickerModal').classList.remove('hidden');
+        }
+
+        function openFormMascotIconPicker() {
+            if (safeGetStorage('role') !== 'admin') return;
+            iconPickerMode = 'formMascot';
+            activeReasonIconIndex = null;
+            document.getElementById('iconColorPicker').value = currentConfig.formMascotColor || "#facc15";
             filterIcons('');
             document.getElementById('iconPickerModal').classList.remove('hidden');
         }
@@ -2932,33 +3703,51 @@
         }
 
         async function selectReasonIcon(iconClass) {
+            const pickedColor = document.getElementById('iconColorPicker').value;
+            document.getElementById('iconPickerModal').classList.add('hidden');
+            if (iconPickerMode === 'formMascot') {
+                harvestAllLiveDomEdits();
+                currentConfig.formMascotType = 'icon';
+                currentConfig.formMascotIcon = iconClass;
+                currentConfig.formMascotColor = pickedColor;
+                applyConfigToDOM();
+                await saveAllToGoogleSheet(true);
+                showCustomToast("Đã đổi Icon khu vực Tư vấn và đồng bộ lên Google Sheet!");
+                return;
+            }
             if (activeReasonIconIndex === null) return;
             reasonsArray[activeReasonIconIndex].icon = iconClass;
-            reasonsArray[activeReasonIconIndex].color = document.getElementById('iconColorPicker').value;
-            document.getElementById('iconPickerModal').classList.add('hidden');
+            reasonsArray[activeReasonIconIndex].color = pickedColor;
             renderReasonsSection();
             checkAuth();
             await saveAllToGoogleSheet(true);
         }
 
-        // 8. Render KHÓA HỌC TIẾNG ANH ONLINE VIP
+        // 8. Render KHÓA HỌC TIẾNG ANH ONLINE VIP (Mỗi khóa học mở trang con lộ trình riêng & gán lên Menu được)
         function renderCoursesList() {
             const container = document.getElementById('coursesContainer');
             container.innerHTML = '';
 
             coursesArray.forEach((course, idx) => {
+                if (!course.id) course.id = "course_" + (idx + 1);
                 const reverseClass = idx % 2 !== 0 ? 'md:flex-row-reverse' : 'md:flex-row';
-                const detailText = course.detailDesc || "<p>Nhập nội dung chi tiết khóa học tại đây...</p>";
 
                 container.insertAdjacentHTML('beforeend', `
                     <div class="flex flex-col ${reverseClass} gap-8 lg:gap-12 items-center relative" data-course-index="${idx}">
-                        <button type="button" onclick="deleteCourse(${idx})" class="admin-only hidden absolute -top-4 right-0 bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg z-20 hover:bg-red-700">
-                            <i class="fa fa-trash mr-1"></i> Xóa khóa học
-                        </button>
+                        <div class="admin-only hidden absolute -top-4 right-0 z-30">
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="openAssignCourseToMenuModal('${course.id}')" class="bg-purple-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg hover:bg-purple-700 cursor-pointer">
+                                    <i class="fa fa-bars-staggered mr-1"></i> Gán lên Menu
+                                </button>
+                                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); deleteCourse(${idx});" class="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg hover:bg-red-700 cursor-pointer">
+                                    <i class="fa fa-trash mr-1"></i> Xóa khóa học
+                                </button>
+                            </div>
+                        </div>
 
                         <div class="w-full md:w-1/2 relative">
-                            <div class="relative rounded-2xl overflow-hidden border-2 border-gray-800 shadow-lg bg-white aspect-[16/10]">
-                                <img src="${course.img}" class="w-full h-full object-cover" alt="Course">
+                            <div onclick="if(safeGetStorage('role')!=='admin') openCoursePageView('${course.id}');" class="relative rounded-2xl overflow-hidden border-2 border-gray-800 shadow-lg bg-white aspect-[16/10] cursor-pointer group">
+                                <img src="${course.img}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Course">
                                 
                                 <div class="absolute -bottom-2 -left-2 pointer-events-none flex flex-col gap-1.5 z-10">
                                     <div class="w-14 h-5 bg-brand border-b-4 border-r-4 border-yellow-400 rounded-r-full transform rotate-45 -translate-x-3"></div>
@@ -2967,7 +3756,7 @@
 
                                 <div class="admin-only hidden absolute top-3 left-3 bg-gray-900/90 text-white p-2 rounded-lg text-center z-20">
                                     <div class="text-[10px] text-yellow-300 mb-1">Chuẩn: 800x500px (16:10)</div>
-                                    <button type="button" onclick="openCropperModal('course', ${idx}, 16/10, 800, 500, 'Ảnh Khóa Học #${idx+1} (Chuẩn: 800x500px - Tỷ lệ 16:10)', false)" class="bg-yellow-400 text-black font-bold px-3 py-1 rounded text-xs hover:bg-yellow-500">
+                                    <button type="button" onclick="event.stopPropagation(); openCropperModal('course', ${idx}, 16/10, 800, 500, 'Ảnh Khóa Học #${idx+1} (Chuẩn: 800x500px - Tỷ lệ 16:10)', false)" class="bg-yellow-400 text-black font-bold px-3 py-1 rounded text-xs hover:bg-yellow-500">
                                         <i class="fa fa-crop mr-1"></i> Cắt & Đổi ảnh
                                     </button>
                                 </div>
@@ -2985,22 +3774,14 @@
 
                             <div data-sync-group="course" data-sync-idx="${idx}" data-sync-field="desc" oninput="coursesArray[${idx}].desc = this.innerHTML" class="editable rich-content text-gray-800 mb-6 text-justify leading-relaxed text-[15px] md:text-base">${course.desc}</div>
                             
-                            <div class="flex flex-wrap items-center gap-4">
-                                <button type="button" onclick="toggleCourseDetail(${idx})" id="btnToggleDetail_${idx}" class="border border-brand text-brand bg-white font-bold py-2.5 px-8 rounded-full hover:bg-brand hover:text-white transition text-sm shadow-sm">
-                                    Xem chi tiết
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="button" onclick="openCoursePageView('${course.id}')" class="border border-brand text-brand bg-white font-bold py-2.5 px-8 rounded-full hover:bg-brand hover:text-white transition text-sm shadow-sm inline-flex items-center gap-2 cursor-pointer">
+                                    <span>Xem chi tiết</span>
+                                    <i class="fa fa-arrow-right text-xs"></i>
                                 </button>
-                            </div>
-
-                            <div id="courseDetailBox_${idx}" class="hidden mt-5 pt-4 border-t border-dashed border-gray-300">
-                                <div class="admin-only hidden text-xs text-purple-700 font-bold mb-1">
-                                    <i class="fa fa-pen"></i> Nội dung chi tiết (Học viên bấm "Xem chi tiết" sẽ hiển thị phần này):
-                                </div>
-                                <div data-sync-group="course" data-sync-idx="${idx}" data-sync-field="detailDesc" oninput="coursesArray[${idx}].detailDesc = this.innerHTML" class="editable rich-content bg-white p-5 rounded-xl border border-blue-200 text-gray-700 text-sm leading-relaxed shadow-sm">${detailText}</div>
-                                <div class="mt-3">
-                                    <a href="#tu-van" onclick="selectCourseInForm(${idx})" class="inline-block bg-yellow-400 text-brand font-extrabold py-2 px-6 rounded-full hover:bg-yellow-500 transition text-xs shadow">
-                                        Đăng ký tư vấn lộ trình này <i class="fa fa-arrow-right ml-1"></i>
-                                    </a>
-                                </div>
+                                <a href="#tu-van" onclick="selectCourseInForm(${idx})" class="bg-yellow-400 text-brand font-extrabold py-2.5 px-6 rounded-full hover:bg-yellow-500 transition text-sm shadow-sm">
+                                    Đăng ký tư vấn
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -3044,24 +3825,43 @@
         }
 
         async function addNewCourse() {
+            const newId = "course_" + Date.now();
             coursesArray.push({
+                id: newId,
                 title: "KHÓA HỌC TIẾNG ANH VIP MỚI",
                 desc: "♦ <b>Mô tả khóa học:</b> Nhập thông tin giới thiệu khóa học tại đây.<br>♦ Đầu ra cam kết theo chuẩn quốc tế.",
                 detailDesc: "<ul><li><b>Lộ trình đào tạo:</b> Chi tiết các buổi học.</li></ul>",
+                pageContent: "<h3>Chi tiết chương trình học</h3><ul><li><b>Lộ trình đào tạo:</b> Nhập nội dung chi tiết các buổi học, giáo trình và cam kết đầu ra tại đây.</li></ul>",
+                introBullets: [
+                    "Học trực tiếp với giáo viên qua Zoom, Livestream.",
+                    "Là hình thức học kết hợp giữa khóa online, với các buổi học trực tiếp với giáo viên qua Zoom, Livestream.",
+                    "Khóa học theo sát quá trình học tập của học viên, đảm bảo kết quả đầu ra."
+                ],
+                subCourses: [
+                    {
+                        id: "sub_" + newId + "_1",
+                        title: "Cấp độ 1 - Nền tảng cơ bản",
+                        desc: "Nhập mô tả ngắn gọn cho cấp độ 1 của khóa học này tại đây...",
+                        detailContent: "<h3>Chi tiết Cấp độ 1</h3><p>Nhập lộ trình chi tiết và cam kết đầu ra...</p>",
+                        img: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80"
+                    }
+                ],
                 img: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80"
             });
             renderCoursesList();
             checkAuth();
             await saveAllToGoogleSheet(true);
+            showCustomToast("Đã thêm khóa học VIP mới!");
         }
 
-        async function deleteCourse(idx) {
-            if (confirm("Xóa khóa học này?")) {
+        function deleteCourse(idx) {
+            showCustomConfirm("Bạn có chắc chắn muốn xóa khóa học này?", async () => {
                 coursesArray.splice(idx, 1);
                 renderCoursesList();
                 checkAuth();
                 await saveAllToGoogleSheet(true);
-            }
+                showCustomToast("Đã xóa khóa học!");
+            });
         }
 
         // 9. Render GIẢNG VIÊN TÀI NĂNG – TÂM HUYẾT
@@ -3086,7 +3886,7 @@
                             </div>
                         </div>
 
-                        <div onclick="if(localStorage.getItem('role')!=='admin') openTeachersPageView();" class="bg-[#fff9e6] border-2 border-gray-900 rounded-xl overflow-hidden shadow-[-4px_6px_0px_#eab308] relative aspect-[4/4] cursor-pointer">
+                        <div onclick="if(safeGetStorage('role')!=='admin') openTeachersPageView();" class="bg-[#fff9e6] border-2 border-gray-900 rounded-xl overflow-hidden shadow-[-4px_6px_0px_#eab308] relative aspect-[4/4] cursor-pointer">
                             <img src="${t.img}" class="w-full h-full object-cover" alt="${t.name}">
                             <div class="admin-only hidden absolute top-2 left-2 z-20">
                                 <button type="button" onclick="event.stopPropagation(); openCropperModal('teacher', ${idx}, 1, 500, 500, 'Ảnh Giảng Viên (Chuẩn: 500x500px - 1:1)', false)" class="bg-yellow-400 text-black text-xs font-bold px-2.5 py-1 rounded shadow">
@@ -3129,28 +3929,68 @@
             }
         }
 
-        // 10. Render NHỮNG THÀNH TỰU ĐÁNG TỰ HÀO
+        // 10. Render NHỮNG THÀNH TỰU ĐÁNG TỰ HÀO (Thêm / Xóa dễ dàng, đồng bộ Trang chủ & Trang Về chúng tôi)
+        function syncAchievementField(idx, field, val, sourceGroup) {
+            if (!achievementsArray[idx]) return;
+            achievementsArray[idx][field] = val;
+            const otherGroup = (sourceGroup === 'achieveHome') ? 'achieveAbout' : 'achieveHome';
+            const otherEl = document.querySelector(`[data-sync-group="${otherGroup}"][data-sync-idx="${idx}"][data-sync-field="${field}"]`);
+            if (otherEl && otherEl.innerHTML !== val) {
+                otherEl.innerHTML = val;
+            }
+        }
+
         function renderAchievementsSection() {
-            const containers = [
-                document.getElementById('achievementsContainer'),
-                document.getElementById('aboutAchievementsContainer')
+            const targets = [
+                { el: document.getElementById('achievementsContainer'), group: 'achieveHome' },
+                { el: document.getElementById('aboutAchievementsContainer'), group: 'achieveAbout' }
             ];
 
-            containers.forEach(container => {
+            targets.forEach(({ el: container, group }) => {
                 if (!container) return;
                 container.innerHTML = '';
                 achievementsArray.forEach((ach, idx) => {
                     container.insertAdjacentHTML('beforeend', `
-                        <div class="text-center">
-                            <div class="achieve-card py-8 px-4 mb-4 flex items-center justify-center">
-                                <span data-sync-group="achieve" data-sync-idx="${idx}" data-sync-field="number" oninput="achievementsArray[${idx}].number = this.innerHTML" class="editable text-4xl md:text-5xl font-black text-brand tracking-tight">${ach.number}</span>
+                        <div class="text-center relative group w-full sm:w-[calc(50%-1rem)] lg:w-[calc(25%-1.5rem)] max-w-[290px]">
+                            <div class="admin-only hidden absolute -top-3 -right-2 z-30">
+                                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); deleteAchievementCard(${idx});" class="bg-red-600 text-white text-xs font-bold w-8 h-8 rounded-full shadow-lg hover:bg-red-700 inline-flex items-center justify-center cursor-pointer border-2 border-white" title="Xóa thành tựu này">
+                                    <i class="fa fa-trash text-xs pointer-events-none"></i>
+                                </button>
                             </div>
-                            <div data-sync-group="achieve" data-sync-idx="${idx}" data-sync-field="label" oninput="achievementsArray[${idx}].label = this.innerHTML" class="editable font-bold text-gray-900 text-base md:text-lg leading-snug">
+                            <div class="achieve-card py-8 px-4 mb-4 flex items-center justify-center relative z-10">
+                                <span data-sync-group="${group}" data-sync-idx="${idx}" data-sync-field="number" oninput="syncAchievementField(${idx}, 'number', this.innerHTML, '${group}')" class="editable text-4xl md:text-5xl font-black text-brand tracking-tight">${ach.number}</span>
+                            </div>
+                            <div data-sync-group="${group}" data-sync-idx="${idx}" data-sync-field="label" oninput="syncAchievementField(${idx}, 'label', this.innerHTML, '${group}')" class="editable font-bold text-gray-900 text-base md:text-lg leading-snug">
                                 ${ach.label}
                             </div>
                         </div>
                     `);
                 });
+            });
+        }
+
+        async function addAchievementCard() {
+            achievementsArray.push({
+                number: "100%",
+                label: "Thành tựu nổi bật mới"
+            });
+            renderAchievementsSection();
+            checkAuth();
+            await saveAllToGoogleSheet(true);
+            showCustomToast("Đã thêm thành tựu mới!");
+        }
+
+        function deleteAchievementCard(idx) {
+            if (achievementsArray.length <= 1) {
+                showCustomToast("Cần giữ lại ít nhất 1 thành tựu!", true);
+                return;
+            }
+            showCustomConfirm("Bạn có chắc chắn muốn xóa thành tựu này?", async () => {
+                achievementsArray.splice(idx, 1);
+                renderAchievementsSection();
+                checkAuth();
+                await saveAllToGoogleSheet(true);
+                showCustomToast("Đã xóa thành tựu!");
             });
         }
 
@@ -3378,7 +4218,7 @@
         }
 
         function handleNewsClick(e, idx) {
-            if (localStorage.getItem('role') === 'admin') {
+            if (safeGetStorage('role') === 'admin') {
                 e.preventDefault();
                 editNewsLink(idx);
                 return false;
@@ -3475,7 +4315,7 @@
         }
 
         function handleCommunityClick(e, idx) {
-            if (localStorage.getItem('role') === 'admin') {
+            if (safeGetStorage('role') === 'admin') {
                 e.preventDefault();
                 editCommunityLink(idx);
                 return false;
@@ -3614,7 +4454,11 @@
                         closeCropperModal();
                         return;
                     } else if (cropJob.type === 'config') {
+                        harvestAllLiveDomEdits();
                         currentConfig[cropJob.key] = res.url;
+                        if (cropJob.key === 'formMascot') {
+                            currentConfig.formMascotType = 'image';
+                        }
                         if (cropJob.key === 'og_image') {
                             const ogInput = document.getElementById('set_og_image');
                             const ogPrev = document.getElementById('set_og_image_preview');
@@ -3654,6 +4498,15 @@
                         coursesArray[cropJob.key].img = res.url;
                         renderCoursesList();
                         checkAuth();
+                    } else if (cropJob.type === 'courseSubImg') {
+                        const cIdx = findCourseIndexById(activeCourseId);
+                        if (cIdx >= 0 && coursesArray[cIdx]?.subCourses?.[cropJob.key]) {
+                            coursesArray[cIdx].subCourses[cropJob.key].img = res.url;
+                            renderCoursePageContent(cIdx);
+                            const subImgEl = document.getElementById('courseSubDetail_img_dom');
+                            if (subImgEl && activeSubCourseIdx === cropJob.key) subImgEl.src = res.url;
+                            checkAuth();
+                        }
                     } else if (cropJob.type === 'teacher') {
                         teachersArray[cropJob.key].img = res.url;
                         renderTeachersSection();
@@ -3730,7 +4583,7 @@
         }
 
         function buildSiteContextForAI() {
-            const coursesText = coursesArray.map((c, i) => `${i+1}. ${stripHtmlTags(c.title)}: ${stripHtmlTags(c.desc)} ${stripHtmlTags(c.detailDesc)}`).join("\n");
+            const coursesText = coursesArray.map((c, i) => `${i+1}. ${stripHtmlTags(c.title)}: ${stripHtmlTags(c.desc)} ${stripHtmlTags(c.pageContent || c.detailDesc)}`).join("\n");
             const teachersText = teachersArray.map((t, i) => `${i+1}. ${stripHtmlTags(t.name)} (${stripHtmlTags(t.exp)}): ${stripHtmlTags(t.bio)}`).join("\n");
             return `
 - Tên đơn vị: ${stripHtmlTags(currentConfig.footerCompanyName || "HỘ KINH DOANH GIẢNG DẠY NGOẠI NGỮ STUDY BEE ENGLISH")}
@@ -3891,6 +4744,7 @@ ${teachersText}
         };
 
         async function applyAndSaveSettings() {
+            harvestAllLiveDomEdits();
             currentConfig.siteTitle = document.getElementById('set_siteTitle').value;
             currentConfig.primaryColor = document.getElementById('set_primaryColorHex').value || document.getElementById('set_primaryColor').value;
             
@@ -3912,10 +4766,10 @@ ${teachersText}
 
         // 17. Phân quyền Admin & Tự động đồng bộ khi sửa Link
         function checkAuth() {
-            const role = localStorage.getItem('role');
-            const user = localStorage.getItem('user');
-            const displayName = localStorage.getItem('displayName') || user;
-            const avatar = localStorage.getItem('avatar') || DEFAULT_BEE_FAVICON;
+            const role = safeGetStorage('role');
+            const user = safeGetStorage('user');
+            const displayName = safeGetStorage('displayName') || user;
+            const avatar = safeGetStorage('avatar') || DEFAULT_BEE_FAVICON;
             const isAdmin = (role === 'admin');
 
             if (role) {
@@ -3968,55 +4822,70 @@ ${teachersText}
         // 17B. THU THẬP TOÀN BỘ NỘI DUNG TRÊN MÀN HÌNH & LƯU ĐỒNG BỘ 100% LÊN SHEET
         // =========================================================================
         function harvestAllLiveDomEdits() {
-            // 1. Gom tất cả thẻ [data-key]
+            // 1. Gom tất cả thẻ [data-key] đang hiển thị (tránh thẻ ẩn ở trang khác ghi đè)
             document.querySelectorAll('[data-key]').forEach(el => {
+                if (el.closest('.hidden')) return;
                 const k = el.getAttribute('data-key');
                 currentConfig[k] = k.startsWith('footer') ? stripWhiteBackgroundHtml(el.innerHTML) : el.innerHTML;
             });
 
-            // 2. Gom các trường tĩnh trên trang Về chúng tôi
-            const aboutMap = {
-                quoteTitle: 'about_quoteTitle_dom',
-                quoteDesc: 'about_quoteDesc_dom',
-                introTitle: 'about_introTitle_dom',
-                introText: 'about_introText_dom',
-                coreBrandTitle: 'about_coreBrandTitle_dom',
-                coreSectionSubtitle: 'about_coreSectionSubtitle_dom',
-                commitTitle: 'about_commitTitle_dom',
-                commitSubtitle: 'about_commitSubtitle_dom'
-            };
-            for (let prop in aboutMap) {
-                const domEl = document.getElementById(aboutMap[prop]);
-                if (domEl && aboutPageObj) {
-                    aboutPageObj[prop] = domEl.innerHTML;
+            const homeViewEl = document.getElementById('homePageView');
+            const aboutViewEl = document.getElementById('aboutPageView');
+            const teachersViewEl = document.getElementById('teachersPageView');
+            const courseViewEl = document.getElementById('coursePageView');
+            const isHomeVisible = !!(homeViewEl && !homeViewEl.classList.contains('hidden'));
+            const isAboutPageVisible = !!(aboutViewEl && !aboutViewEl.classList.contains('hidden'));
+            const isTeachersPageVisible = !!(teachersViewEl && !teachersViewEl.classList.contains('hidden'));
+            const isCoursePageVisible = !!(courseViewEl && !courseViewEl.classList.contains('hidden'));
+
+            // 2. Chỉ gom các trường tĩnh trên trang Về chúng tôi KHI trang này đang mở
+            if (isAboutPageVisible && aboutPageObj) {
+                const aboutMap = {
+                    quoteTitle: 'about_quoteTitle_dom',
+                    quoteDesc: 'about_quoteDesc_dom',
+                    introTitle: 'about_introTitle_dom',
+                    introText: 'about_introText_dom',
+                    coreBrandTitle: 'about_coreBrandTitle_dom',
+                    coreSectionSubtitle: 'about_coreSectionSubtitle_dom',
+                    commitTitle: 'about_commitTitle_dom',
+                    commitSubtitle: 'about_commitSubtitle_dom'
+                };
+                for (let prop in aboutMap) {
+                    const domEl = document.getElementById(aboutMap[prop]);
+                    if (domEl) {
+                        aboutPageObj[prop] = domEl.innerHTML;
+                    }
                 }
             }
 
-            // 3. Gom các trường tĩnh trên trang Đội ngũ giáo viên
-            const tListTitle = document.getElementById('teacherPage_listTitle_dom');
-            const tListSub = document.getElementById('teacherPage_listSubtitle_dom');
-            if (tListTitle && teacherPageObj) teacherPageObj.listTitle = tListTitle.innerHTML;
-            if (tListSub && teacherPageObj) teacherPageObj.listSubtitle = tListSub.innerHTML;
+            // 3. Chỉ gom các trường tĩnh trên trang Đội ngũ giáo viên KHI trang này đang mở
+            if (isTeachersPageVisible && teacherPageObj) {
+                const tListTitle = document.getElementById('teacherPage_listTitle_dom');
+                const tListSub = document.getElementById('teacherPage_listSubtitle_dom');
+                if (tListTitle) teacherPageObj.listTitle = tListTitle.innerHTML;
+                if (tListSub) teacherPageObj.listSubtitle = tListSub.innerHTML;
+            }
 
-            // 4. Gom toàn bộ các phần tử danh sách động có gắn data-sync-group
-            const isTeachersPageVisible = !document.getElementById('teachersPageView').classList.contains('hidden');
+            // 4. Gom toàn bộ các phần tử danh sách động có gắn data-sync-group (chỉ gom từ view đang mở)
             document.querySelectorAll('[data-sync-group]').forEach(el => {
+                if (el.closest('.hidden')) return;
                 const group = el.getAttribute('data-sync-group');
                 const idx = Number(el.getAttribute('data-sync-idx'));
                 const field = el.getAttribute('data-sync-field');
                 const val = el.innerHTML;
 
-                if (group === 'reason' && reasonsArray[idx]) reasonsArray[idx][field] = val;
-                else if (group === 'course' && coursesArray[idx]) coursesArray[idx][field] = val;
-                else if (group === 'achieve' && achievementsArray[idx]) achievementsArray[idx][field] = val;
-                else if (group === 'testimonial' && testimonialsArray[idx]) testimonialsArray[idx][field] = val;
-                else if (group === 'news' && newsArray[idx]) newsArray[idx][field] = val;
-                else if (group === 'community' && communityArray[idx]) communityArray[idx][field] = val;
-                else if (group === 'aboutPillar' && aboutPageObj?.pillars?.[idx]) aboutPageObj.pillars[idx][field] = val;
-                else if (group === 'aboutCommit' && aboutPageObj?.commitments?.[idx]) aboutPageObj.commitments[idx][field] = val;
-                else if (group === 'teacherHighlight' && teacherPageObj?.highlights?.[idx]) teacherPageObj.highlights[idx][field] = val;
+                if (group === 'reason' && isHomeVisible && reasonsArray[idx]) reasonsArray[idx][field] = val;
+                else if (group === 'course' && isHomeVisible && coursesArray[idx]) coursesArray[idx][field] = val;
+                else if (group === 'achieveAbout' && isAboutPageVisible && achievementsArray[idx]) achievementsArray[idx][field] = val;
+                else if (group === 'achieveHome' && isHomeVisible && achievementsArray[idx]) achievementsArray[idx][field] = val;
+                else if (group === 'testimonial' && isHomeVisible && testimonialsArray[idx]) testimonialsArray[idx][field] = val;
+                else if (group === 'news' && isHomeVisible && newsArray[idx]) newsArray[idx][field] = val;
+                else if (group === 'community' && isHomeVisible && communityArray[idx]) communityArray[idx][field] = val;
+                else if (group === 'aboutPillar' && isAboutPageVisible && aboutPageObj?.pillars?.[idx]) aboutPageObj.pillars[idx][field] = val;
+                else if (group === 'aboutCommit' && isAboutPageVisible && aboutPageObj?.commitments?.[idx]) aboutPageObj.commitments[idx][field] = val;
+                else if (group === 'teacherHighlight' && isTeachersPageVisible && teacherPageObj?.highlights?.[idx]) teacherPageObj.highlights[idx][field] = val;
                 else if (group === 'teacherDetail' && isTeachersPageVisible && teachersArray[idx]) teachersArray[idx][field] = val;
-                else if (group === 'teacherHome' && !isTeachersPageVisible && teachersArray[idx]) teachersArray[idx][field] = val;
+                else if (group === 'teacherHome' && isHomeVisible && teachersArray[idx]) teachersArray[idx][field] = val;
             });
 
             // 5. Gom nội dung trang con tự soạn nếu đang mở
@@ -4030,9 +4899,66 @@ ${teachersText}
                     target.content = contentArea.innerHTML;
                 }
             }
+
+            // 6. Gom nội dung trang con Khóa học nếu đang mở
+            if (isCoursePageVisible && activeCourseId) {
+                const cIdx = findCourseIndexById(activeCourseId);
+                if (cIdx >= 0 && coursesArray[cIdx]) {
+                    const tEl = document.getElementById('coursePage_title_dom');
+                    const pEl = document.getElementById('coursePageContentArea');
+                    if (tEl) coursesArray[cIdx].title = tEl.innerHTML;
+                    if (pEl) {
+                        coursesArray[cIdx].pageContent = pEl.innerHTML;
+                        coursesArray[cIdx].detailDesc = pEl.innerHTML;
+                    }
+                    document.querySelectorAll('[data-sync-group="courseIntroBullet"]').forEach(el => {
+                        const bIdx = Number(el.getAttribute('data-sync-idx'));
+                        if (Array.isArray(coursesArray[cIdx].introBullets)) {
+                            coursesArray[cIdx].introBullets[bIdx] = el.innerHTML;
+                        }
+                    });
+                    document.querySelectorAll('[data-sync-group="courseSub"]').forEach(el => {
+                        const sIdx = Number(el.getAttribute('data-sync-idx'));
+                        const f = el.getAttribute('data-sync-field');
+                        if (coursesArray[cIdx].subCourses && coursesArray[cIdx].subCourses[sIdx]) {
+                            coursesArray[cIdx].subCourses[sIdx][f] = el.innerHTML;
+                        }
+                    });
+                }
+            }
+
+            // 7. Gom nội dung trang chi tiết cấp độ khóa học con nếu đang mở
+            const isCourseSubDetailVisible = !document.getElementById('courseSubDetailView').classList.contains('hidden');
+            if (isCourseSubDetailVisible && activeCourseId && activeSubCourseIdx !== null) {
+                const cIdx = findCourseIndexById(activeCourseId);
+                const sub = coursesArray[cIdx]?.subCourses?.[activeSubCourseIdx];
+                if (sub) {
+                    const stEl = document.getElementById('courseSubDetail_title_dom');
+                    const sdEl = document.getElementById('courseSubDetail_desc_dom');
+                    const scEl = document.getElementById('courseSubDetail_content_dom');
+                    if (stEl) sub.title = stEl.innerHTML;
+                    if (sdEl) sub.desc = sdEl.innerHTML;
+                    if (scEl) sub.detailContent = scEl.innerHTML;
+                }
+            }
         }
 
         async function saveAllToGoogleSheet(isSilent = false) {
+            if (!isServerConfigLoaded) {
+                const syncBadge = document.getElementById('syncStatusIndicator');
+                if (syncBadge) {
+                    syncBadge.innerHTML = '<i class="fa fa-shield-halved text-amber-400"></i> Đã khóa lưu (chưa tải xong dữ liệu Sheet)';
+                    syncBadge.classList.remove('hidden');
+                }
+                showCustomToast("Chưa tải được dữ liệu gốc từ Google Sheet — đã tự động khóa lưu để tránh ghi đè mất dữ liệu cũ! Hãy bấm 'Tải lại từ Sheet' trước.", true);
+                return;
+            }
+            if (isSavingToSheet) {
+                pendingSaveAfterCurrent = true;
+                return;
+            }
+            isSavingToSheet = true;
+
             const btn = document.getElementById('saveChangesBtn');
             const syncBadge = document.getElementById('syncStatusIndicator');
             const oldHtml = btn ? btn.innerHTML : '';
@@ -4041,7 +4967,7 @@ ${teachersText}
                 btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Đang lưu...';
                 btn.disabled = true;
             } else if (syncBadge) {
-                syncBadge.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Đang đồng bộ...';
+                syncBadge.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Đang đồng bộ lên Google Sheet...';
                 syncBadge.classList.remove('hidden');
             }
 
@@ -4049,52 +4975,96 @@ ${teachersText}
             harvestAllLiveDomEdits();
 
             currentConfig.link_phone = normalizePhoneString(currentConfig.link_phone);
-            currentConfig.menuData = JSON.stringify(menuArray);
-            currentConfig.aboutPageData = JSON.stringify(aboutPageObj);
-            currentConfig.teacherPageData = JSON.stringify(teacherPageObj);
-            currentConfig.bannersData = JSON.stringify(bannersArray);
-            currentConfig.eventsData = JSON.stringify(eventsArray);
-            currentConfig.reasonsData = JSON.stringify(reasonsArray);
-            currentConfig.coursesData = JSON.stringify(coursesArray);
-            currentConfig.teachersData = JSON.stringify(teachersArray);
-            currentConfig.achievementsData = JSON.stringify(achievementsArray);
-            currentConfig.testimonialsData = JSON.stringify(testimonialsArray);
-            currentConfig.studentVideosData = JSON.stringify(studentVideosArray);
-            currentConfig.newsData = JSON.stringify(newsArray);
-            currentConfig.communityData = JSON.stringify(communityArray);
-            currentConfig.studentTypesData = JSON.stringify(studentTypesArray);
-            currentConfig.leadStatusesData = JSON.stringify(leadStatusesArray);
+            const arrayFieldMap = {
+                menuData: menuArray,
+                aboutPageData: aboutPageObj,
+                teacherPageData: teacherPageObj,
+                bannersData: bannersArray,
+                eventsData: eventsArray,
+                reasonsData: reasonsArray,
+                coursesData: coursesArray,
+                teachersData: teachersArray,
+                achievementsData: achievementsArray,
+                testimonialsData: testimonialsArray,
+                studentVideosData: studentVideosArray,
+                newsData: newsArray,
+                communityData: communityArray,
+                studentTypesData: studentTypesArray,
+                leadStatusesData: leadStatusesArray
+            };
+            for (const key in arrayFieldMap) {
+                if (brokenJsonKeys.has(key) && lastServerConfig[key]) {
+                    currentConfig[key] = lastServerConfig[key];
+                } else {
+                    currentConfig[key] = JSON.stringify(arrayFieldMap[key]);
+                }
+            }
 
-            localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(currentConfig));
+            // Gộp với bản gốc từ Sheet để không bao giờ làm rơi hoặc reset các khóa khác trên Sheet
+            const payloadToSave = Object.assign({}, lastServerConfig, currentConfig);
+            currentConfig = payloadToSave;
+
+            safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(payloadToSave));
 
             try {
-                let res = await fetch(APPS_SCRIPT_URL, {
+                let response = await fetch(APPS_SCRIPT_URL, {
                     method: 'POST',
+                    redirect: 'follow',
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ action: 'update_config', data: currentConfig })
-                }).then(r => r.json());
+                    body: JSON.stringify({ action: 'update_config', data: payloadToSave })
+                });
+                let res = await response.json();
 
-                if (res.success) {
+                if (res && res.success) {
+                    lastServerConfig = Object.assign({}, payloadToSave);
+                    isServerConfigLoaded = true;
+                    hasUnsavedInlineEdits = false;
                     if (!isSilent) {
-                        alert("Đã lưu và đồng bộ toàn bộ dữ liệu lên Máy chủ thành công! Mọi trình duyệt khác đều đã được cập nhật.");
-                    } else if (syncBadge) {
-                        syncBadge.innerHTML = '<i class="fa fa-check-circle"></i> Đã đồng bộ';
+                        showCustomToast("Đã lưu và đồng bộ toàn bộ dữ liệu (bao gồm trang con khóa học) lên Google Sheet!");
+                    }
+                    if (syncBadge) {
+                        syncBadge.innerHTML = '<i class="fa fa-check-circle"></i> Đã đồng bộ Google Sheet';
+                        syncBadge.classList.remove('hidden');
                         setTimeout(() => syncBadge.classList.add('hidden'), 3000);
                     }
                 } else {
-                    if (!isSilent) alert("Lỗi khi lưu: " + res.message);
+                    const errMsg = (res && res.message) ? res.message : "Không nhận được xác nhận từ Google Sheet";
+                    if (syncBadge) {
+                        syncBadge.innerHTML = '<i class="fa fa-triangle-exclamation text-red-400"></i> Lỗi đồng bộ Sheet';
+                        syncBadge.classList.remove('hidden');
+                    }
+                    showCustomToast("Lỗi khi lưu lên Google Sheet: " + errMsg, true);
                 }
             } catch (err) {
-                if (!isSilent) alert("Lỗi kết nối khi lưu cấu hình!");
+                console.error("saveAllToGoogleSheet error:", err);
+                if (syncBadge) {
+                    syncBadge.innerHTML = '<i class="fa fa-triangle-exclamation text-red-400"></i> Mất kết nối Google Sheet';
+                    syncBadge.classList.remove('hidden');
+                }
+                if (!isSilent) showCustomToast("Lỗi kết nối khi đồng bộ lên Google Sheet!", true);
             } finally {
+                isSavingToSheet = false;
                 if (!isSilent && btn) {
                     btn.innerHTML = oldHtml;
                     btn.disabled = false;
+                }
+                if (pendingSaveAfterCurrent) {
+                    pendingSaveAfterCurrent = false;
+                    saveAllToGoogleSheet(true);
                 }
             }
         }
 
         document.getElementById('saveChangesBtn').onclick = () => saveAllToGoogleSheet(false);
+
+        // Tự động đồng bộ online lên Google Sheet sau khi Admin chỉnh sửa bất kỳ nội dung nào (kể cả trang con khóa học)
+        document.addEventListener('input', (e) => {
+            if (safeGetStorage('role') !== 'admin') return;
+            const target = e.target;
+            if (target && target.classList && target.classList.contains('editable')) {
+                scheduleAutoSyncToSheet();
+            }
+        });
 
         // =========================================================================
         // 18. QUẢN LÝ DANH SÁCH KHÁCH ĐĂNG KÝ TƯ VẤN (LEADS) & TÙY CHỈNH TÌNH TRẠNG
@@ -4604,5 +5574,4 @@ ${teachersText}
         loadConfig();
     </script>
 </body>
-</html>	
-	
+</html>
