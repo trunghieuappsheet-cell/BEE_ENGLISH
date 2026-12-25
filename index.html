@@ -239,6 +239,29 @@
     </style>
 </head>
 <body class="bg-gray-50 text-gray-800">
+    <!-- HIỆU ỨNG RƠI THEO DỊP LỄ TẾT (NOEL, TẾT, 8/3, 20/10, 30/4...) -->
+    <canvas id="seasonalEffectCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-[45] hidden"></canvas>
+
+    <!-- POPUP BANNER KHUYẾN MÃI KHÓA HỌC KHI VÀO WEB (BẤM X HOẶC BẤT KỲ CHỖ NÀO NGOÀI BANNER ĐỂ ĐÓNG) -->
+    <div id="promoBannerModal" onclick="closePromoBannerModal()" class="hidden fixed inset-0 z-[85] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in cursor-pointer">
+        <div onclick="event.stopPropagation(); handlePromoBannerClick();" class="relative max-w-xl w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-yellow-400 bg-white group cursor-pointer transform transition duration-300 hover:scale-[1.01]">
+            <button type="button" onclick="event.stopPropagation(); closePromoBannerModal();" aria-label="Đóng banner khuyến mãi" class="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-black/75 text-white hover:bg-red-600 transition flex items-center justify-center shadow-lg border border-white/40 cursor-pointer">
+                <i class="fa fa-times text-base"></i>
+            </button>
+            <div id="promoBannerBadgeWrap" class="hidden absolute top-3 left-3 z-20 bg-red-600 text-yellow-300 font-black text-xs uppercase px-3 py-1.5 rounded-full shadow-lg tracking-wide"></div>
+            <img id="promoBannerImgDom" src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80" alt="Banner khuyến mãi khóa học" class="w-full h-auto max-h-[75vh] object-cover block">
+            <div id="promoBannerCaptionBar" class="bg-gradient-to-r from-[#0c389b] to-[#1d4ed8] text-white px-5 py-3.5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div id="promoBannerTitleDom" class="font-black text-sm md:text-base text-yellow-300 uppercase truncate">ƯU ĐÃI HỌC PHÍ KHÓA HỌC TIẾNG ANH ONLINE VIP</div>
+                    <div id="promoBannerSubDom" class="text-xs text-white/90 truncate">Bấm vào banner để xem chi tiết lộ trình &amp; nhận ưu đãi ngay!</div>
+                </div>
+                <span class="shrink-0 bg-yellow-400 text-[#0c389b] font-extrabold text-xs px-3.5 py-2 rounded-full shadow group-hover:bg-yellow-300 transition inline-flex items-center gap-1">
+                    Xem ngay <i class="fa fa-arrow-right"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
 
     <!-- Thanh công cụ Định dạng Văn bản & Quản trị (Chỉ hiện cho Admin) -->
     <div id="adminToolbar" class="hidden fixed bottom-6 left-6 z-50 flex flex-col gap-2.5">
@@ -1399,6 +1422,73 @@
                         </div>
                     </div>
                 </div>
+                <!-- CẤU HÌNH BANNER KHUYẾN MÃI KHI VÀO WEB -->
+                <div class="bg-rose-50 border border-rose-200 p-4 rounded-xl mt-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-bold text-rose-800 text-sm flex items-center gap-2">
+                            <i class="fa fa-gift"></i> Banner Khuyến Mãi Khóa Học (Popup khi vào web)
+                        </h4>
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-rose-900 cursor-pointer">
+                            <input type="checkbox" id="set_promoEnabled" class="w-4 h-4 accent-rose-600 rounded">
+                            <span>Bật hiển thị khi vào web</span>
+                        </label>
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                        <img id="set_promoImgPreview" src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80" class="w-36 h-24 object-cover rounded-lg border-2 border-rose-200 bg-white shrink-0">
+                        <div class="flex-1 w-full space-y-2">
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="openCropperModal('promoBanner', 0, NaN, 900, 600, 'Banner Khuyến Mãi Khóa Học (Tự do tỷ lệ)', false)" class="bg-rose-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs hover:bg-rose-700 shadow">
+                                    <i class="fa fa-image mr-1"></i> Đổi / Cắt ảnh Banner
+                                </button>
+                                <button type="button" onclick="openPromoBannerModal(true)" class="bg-white border border-rose-300 text-rose-700 font-bold px-3 py-1.5 rounded-lg text-xs hover:bg-rose-100">
+                                    <i class="fa fa-eye mr-1"></i> Xem thử Popup
+                                </button>
+                            </div>
+                            <input type="text" id="set_promoImg" placeholder="URL ảnh banner khuyến mãi..." class="w-full border p-1.5 rounded text-xs bg-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Bấm vào banner sẽ mở khóa học:</label>
+                            <select id="set_promoCourseId" class="w-full border p-2 rounded-lg bg-white font-bold text-brand"></select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Nhãn góc trên (để trống nếu không hiện):</label>
+                            <input type="text" id="set_promoBadge" placeholder="VD: ƯU ĐÃI -30% THÁNG NÀY" class="w-full border p-2 rounded-lg bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Tiêu đề thanh dưới (để trống để chỉ hiện ảnh):</label>
+                            <input type="text" id="set_promoTitle" placeholder="VD: ƯU ĐÃI HỌC PHÍ KHÓA HỌC VIP" class="w-full border p-2 rounded-lg bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Mô tả ngắn thanh dưới:</label>
+                            <input type="text" id="set_promoSub" placeholder="VD: Bấm vào banner để xem chi tiết lộ trình!" class="w-full border p-2 rounded-lg bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CẤU HÌNH HIỆU ỨNG RƠI THEO DỊP LỄ TẾT -->
+                <div class="bg-sky-50 border border-sky-200 p-4 rounded-xl mt-4 space-y-2">
+                    <h4 class="font-bold text-sky-900 text-sm flex items-center gap-2">
+                        <i class="fa fa-snowflake"></i> Hiệu Ứng Rơi Theo Dịp Lễ Tết
+                    </h4>
+                    <p class="text-xs text-gray-600">Chế độ <b>Tự động</b> sẽ tự nhận diện ngày Noel (tuyết rơi), Tết Âm lịch (hoa mai &amp; hoa đào), Tết Dương lịch (kim tuyến), 14/2 (trái tim), 8/3 &amp; 20/10 (hoa hồng), 30/4 &amp; 2/9 (cờ Việt Nam), 20/11 (hoa tri ân).</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="set_seasonalEffect" onchange="startSeasonalEffect(this.value)" class="border p-2 rounded-lg bg-white text-xs font-bold text-gray-800 flex-1 min-w-[220px]">
+                            <option value="auto">Tự động theo ngày lễ Việt Nam</option>
+                            <option value="off">Tắt hiệu ứng rơi</option>
+                            <option value="noel">Noel — Tuyết rơi</option>
+                            <option value="tet_am">Tết Âm lịch — Hoa mai &amp; Hoa đào rơi</option>
+                            <option value="tet_duong">Tết Dương lịch — Kim tuyến &amp; Pháo sáng</option>
+                            <option value="womens_day">8/3 &amp; 20/10 — Hoa hồng rơi</option>
+                            <option value="reunification">30/4 &amp; 2/9 — Cờ Việt Nam rơi</option>
+                            <option value="valentine">14/2 — Trái tim rơi</option>
+                            <option value="teachers_day">20/11 — Hoa tri ân rơi</option>
+                        </select>
+                        <span id="seasonalActiveLabel" class="text-xs font-bold text-sky-700 bg-white px-3 py-2 rounded-lg border border-sky-200"></span>
+                    </div>
+                </div>
+
                 <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl mt-4">
                     <h4 class="font-bold text-amber-800 text-sm mb-2 flex items-center gap-2">
                         <i class="fa fa-database"></i> Sao lưu &amp; Khôi phục dữ liệu (Google Drive JSON)
@@ -1805,7 +1895,8 @@
                 newsData: newsArray,
                 communityData: communityArray,
                 studentTypesData: studentTypesArray,
-                leadStatusesData: leadStatusesArray
+                leadStatusesData: leadStatusesArray,
+                promoBannerData: promoBannerObj
             };
             for (const key in arrayFieldMap) {
                 if (brokenJsonKeys.has(key) && lastServerConfig[key]) {
@@ -1923,6 +2014,8 @@
         let communityArray = [];
         let studentTypesArray = [];
         let leadStatusesArray = [];
+        let promoBannerObj = null;
+        let hasAutoShownPromoBanner = false;
         let adminUsersList = [];
         let adminLeadsList = [];
         let lastSearchMatchedItems = [];
@@ -2119,6 +2212,7 @@
                 formMascotType: "image",
                 formMascotIcon: "fa-solid fa-headset",
                 formMascotColor: "#facc15",
+                seasonalEffect: "auto",
                 aiChatIcon: "https://cdn-icons-png.flaticon.com/512/8943/8943377.png",
                 gemini_api_key: "",
                 email_cc: "studybeeenglishadmin01@gmail.com",
@@ -2178,6 +2272,16 @@
 
             if (!Array.isArray(leadStatusesArray) || leadStatusesArray.length === 0) {
                 leadStatusesArray = ["Chờ phản hồi", "Đã liên hệ", "Đang tư vấn", "Đã đăng ký học", "Hẹn gọi lại"];
+            }
+            if (!promoBannerObj || typeof promoBannerObj !== 'object') {
+                promoBannerObj = {
+                    enabled: true,
+                    img: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80",
+                    courseId: (coursesArray[0] && coursesArray[0].id) ? coursesArray[0].id : "course_1",
+                    badge: "ƯU ĐÃI KHÓA HỌC VIP",
+                    title: "ƯU ĐÃI HỌC PHÍ KHÓA HỌC TIẾNG ANH ONLINE VIP",
+                    subtitle: "Bấm vào banner để xem chi tiết lộ trình & nhận ưu đãi ngay!"
+                };
             }
 
             if (!Array.isArray(menuArray) || menuArray.length === 0) {
@@ -2571,6 +2675,7 @@
             communityArray = safeParseJsonField(cfg.communityData, [], 'communityData');
             studentTypesArray = safeParseJsonField(cfg.studentTypesData, [], 'studentTypesData');
             leadStatusesArray = safeParseJsonField(cfg.leadStatusesData, [], 'leadStatusesData');
+            promoBannerObj = safeParseJsonField(cfg.promoBannerData, null, 'promoBannerData');
         }
 
         function renderAllSectionsSafely() {
@@ -2749,6 +2854,7 @@
 
             await fetchConfigFromServer(false);
             handleUrlRoute();
+            maybeShowPromoBannerOnEntry();
         }
 
         // 2. Áp dụng cấu hình chung & Thẻ Meta Open Graph lên DOM
@@ -2872,6 +2978,9 @@
                     }
                 }
             });
+
+            try { syncPromoBannerSettingsUI(); } catch (e) {}
+            try { startSeasonalEffect(currentConfig.seasonalEffect || 'auto'); } catch (e) {}
         }
 
         // =========================================================================
@@ -4916,6 +5025,10 @@
                         communityArray[cropJob.key].img = res.url;
                         renderCommunitySection();
                         checkAuth();
+                    } else if (cropJob.type === 'promoBanner') {
+                        if (!promoBannerObj || typeof promoBannerObj !== 'object') promoBannerObj = {};
+                        promoBannerObj.img = res.url;
+                        syncPromoBannerSettingsUI();
                     }
                     closeCropperModal();
                     // Tự động lưu cấu hình ảnh mới lên Google Sheets để mọi trình duyệt khác nhận được ngay
@@ -5146,6 +5259,24 @@ ${teachersText}
                 if (el) currentConfig[k] = el.value.trim();
             });
             currentConfig.link_phone = normalizePhoneString(currentConfig.link_phone);
+
+            // Lưu cấu hình Banner khuyến mãi & Hiệu ứng lễ tết
+            const elPromoEnabled = document.getElementById('set_promoEnabled');
+            const elPromoImg = document.getElementById('set_promoImg');
+            const elPromoCourse = document.getElementById('set_promoCourseId');
+            const elPromoBadge = document.getElementById('set_promoBadge');
+            const elPromoTitle = document.getElementById('set_promoTitle');
+            const elPromoSub = document.getElementById('set_promoSub');
+            if (!promoBannerObj || typeof promoBannerObj !== 'object') promoBannerObj = {};
+            if (elPromoEnabled) promoBannerObj.enabled = !!elPromoEnabled.checked;
+            if (elPromoImg && elPromoImg.value.trim()) promoBannerObj.img = elPromoImg.value.trim();
+            if (elPromoCourse) promoBannerObj.courseId = elPromoCourse.value;
+            if (elPromoBadge) promoBannerObj.badge = elPromoBadge.value.trim();
+            if (elPromoTitle) promoBannerObj.title = elPromoTitle.value.trim();
+            if (elPromoSub) promoBannerObj.subtitle = elPromoSub.value.trim();
+
+            const elSeasonal = document.getElementById('set_seasonalEffect');
+            if (elSeasonal) currentConfig.seasonalEffect = elSeasonal.value || 'auto';
 
             applyConfigToDOM();
             document.getElementById('settingsModal').classList.add('hidden');
@@ -6004,6 +6135,377 @@ ${teachersText}
                 btn.disabled = false;
             }
         });
+
+
+        // =========================================================================
+        // 22. BANNER KHUYẾN MÃI KHÓA HỌC KHI VÀO WEB (POPUP)
+        // =========================================================================
+        function syncPromoBannerSettingsUI() {
+            if (!promoBannerObj || typeof promoBannerObj !== 'object') return;
+            const enEl = document.getElementById('set_promoEnabled');
+            const imgEl = document.getElementById('set_promoImg');
+            const prevEl = document.getElementById('set_promoImgPreview');
+            const courseSel = document.getElementById('set_promoCourseId');
+            const badgeEl = document.getElementById('set_promoBadge');
+            const titleEl = document.getElementById('set_promoTitle');
+            const subEl = document.getElementById('set_promoSub');
+
+            if (enEl) enEl.checked = promoBannerObj.enabled !== false;
+            if (imgEl) imgEl.value = promoBannerObj.img || "";
+            if (prevEl && promoBannerObj.img) prevEl.src = promoBannerObj.img;
+            if (badgeEl) badgeEl.value = promoBannerObj.badge || "";
+            if (titleEl) titleEl.value = promoBannerObj.title || "";
+            if (subEl) subEl.value = promoBannerObj.subtitle || "";
+
+            if (courseSel) {
+                courseSel.innerHTML = '';
+                coursesArray.forEach((c, i) => {
+                    const cid = c.id || ('course_' + (i + 1));
+                    const opt = document.createElement('option');
+                    opt.value = cid;
+                    opt.textContent = stripHtmlTags(c.title) || ('Khóa học #' + (i + 1));
+                    if (cid === promoBannerObj.courseId) opt.selected = true;
+                    courseSel.appendChild(opt);
+                });
+            }
+
+            const seasonalSel = document.getElementById('set_seasonalEffect');
+            if (seasonalSel) seasonalSel.value = currentConfig.seasonalEffect || 'auto';
+        }
+
+        function openPromoBannerModal(forceShow = false) {
+            if (!promoBannerObj || typeof promoBannerObj !== 'object') return;
+            if (!forceShow && promoBannerObj.enabled === false) return;
+            const modal = document.getElementById('promoBannerModal');
+            if (!modal) return;
+
+            const imgDom = document.getElementById('promoBannerImgDom');
+            const badgeWrap = document.getElementById('promoBannerBadgeWrap');
+            const capBar = document.getElementById('promoBannerCaptionBar');
+            const titleDom = document.getElementById('promoBannerTitleDom');
+            const subDom = document.getElementById('promoBannerSubDom');
+
+            if (imgDom && promoBannerObj.img) imgDom.src = promoBannerObj.img;
+            if (badgeWrap) {
+                if (promoBannerObj.badge && promoBannerObj.badge.trim()) {
+                    badgeWrap.textContent = promoBannerObj.badge.trim();
+                    badgeWrap.classList.remove('hidden');
+                } else {
+                    badgeWrap.classList.add('hidden');
+                }
+            }
+            if (capBar && titleDom && subDom) {
+                const hasTitle = !!(promoBannerObj.title && promoBannerObj.title.trim());
+                const hasSub = !!(promoBannerObj.subtitle && promoBannerObj.subtitle.trim());
+                if (hasTitle || hasSub) {
+                    titleDom.textContent = promoBannerObj.title || '';
+                    subDom.textContent = promoBannerObj.subtitle || '';
+                    capBar.classList.remove('hidden');
+                } else {
+                    capBar.classList.add('hidden');
+                }
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closePromoBannerModal() {
+            const modal = document.getElementById('promoBannerModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function handlePromoBannerClick() {
+            closePromoBannerModal();
+            const targetId = (promoBannerObj && promoBannerObj.courseId) ? promoBannerObj.courseId : (coursesArray[0]?.id || 'course_1');
+            openCoursePageView(targetId);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closePromoBannerModal();
+        });
+
+        function maybeShowPromoBannerOnEntry() {
+            if (hasAutoShownPromoBanner) return;
+            // Không bật popup nếu người dùng đang mở trực tiếp link trang con (#khoa-hoc/...)
+            const h = window.location.hash || '';
+            if (h.startsWith('#khoa-hoc/') || h === '#ve-chung-toi' || h === '#doi-ngu-giao-vien') return;
+            if (!promoBannerObj || promoBannerObj.enabled === false) return;
+            hasAutoShownPromoBanner = true;
+            setTimeout(() => {
+                if (!document.getElementById('homePageView').classList.contains('hidden')) {
+                    openPromoBannerModal(false);
+                }
+            }, 650);
+        }
+
+        // =========================================================================
+        // 23. HIỆU ỨNG RƠI THEO DỊP LỄ TẾT (CANVAS MƯỢT MÀ, ĐA CHỦ ĐỀ VIỆT NAM)
+        // =========================================================================
+        let seasonalAnimFrameId = null;
+        let currentActiveSeasonalTheme = 'off';
+
+        // Bảng ngày Mùng 1 Tết Âm lịch (năm: [tháng (1-12), ngày])
+        const LUNAR_NEW_YEAR_DATES = {
+            2025: [1, 29], 2026: [2, 17], 2027: [2, 6], 2028: [1, 26],
+            2029: [2, 13], 2030: [2, 3], 2031: [1, 23], 2032: [2, 11],
+            2033: [1, 31], 2034: [2, 19], 2035: [2, 8]
+        };
+
+        function detectVietnameseHolidayTheme(now = new Date()) {
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+            const d = now.getDate();
+
+            // 1. Noel (15/12 - 27/12)
+            if (m === 12 && d >= 15 && d <= 27) return 'noel';
+            // 2. Tết Dương lịch (28/12 - 03/01)
+            if ((m === 12 && d >= 28) || (m === 1 && d <= 3)) return 'tet_duong';
+            // 3. Tết Âm lịch (trước 10 ngày đến sau 10 ngày Mùng 1)
+            if (LUNAR_NEW_YEAR_DATES[y]) {
+                const [lm, ld] = LUNAR_NEW_YEAR_DATES[y];
+                const tetDate = new Date(y, lm - 1, ld);
+                const diffDays = (now - tetDate) / (1000 * 60 * 60 * 24);
+                if (diffDays >= -10 && diffDays <= 10) return 'tet_am';
+            }
+            // 4. Valentine 14/2 (12/02 - 15/02)
+            if (m === 2 && d >= 12 && d <= 15) return 'valentine';
+            // 5. Quốc tế Phụ nữ 8/3 (06/03 - 09/03)
+            if (m === 3 && d >= 6 && d <= 9) return 'womens_day';
+            // 6. Giải phóng miền Nam 30/4 & 1/5 (27/04 - 02/05)
+            if ((m === 4 && d >= 27) || (m === 5 && d <= 2)) return 'reunification';
+            // 7. Quốc khánh 2/9 (30/08 - 03/09)
+            if ((m === 8 && d >= 30) || (m === 9 && d <= 3)) return 'reunification';
+            // 8. Phụ nữ Việt Nam 20/10 (18/10 - 21/10)
+            if (m === 10 && d >= 18 && d <= 21) return 'womens_day';
+            // 9. Nhà giáo Việt Nam 20/11 (17/11 - 21/11)
+            if (m === 11 && d >= 17 && d <= 21) return 'teachers_day';
+
+            return 'off';
+        }
+
+        function getSeasonalThemeLabel(theme) {
+            const labels = {
+                off: 'Đang tắt (ngoài dịp lễ)',
+                noel: 'Đang chạy: Tuyết rơi Noel',
+                tet_am: 'Đang chạy: Hoa mai & Hoa đào Tết',
+                tet_duong: 'Đang chạy: Kim tuyến Năm mới',
+                womens_day: 'Đang chạy: Hoa hồng rơi (8/3 - 20/10)',
+                reunification: 'Đang chạy: Cờ Việt Nam rơi (30/4 - 2/9)',
+                valentine: 'Đang chạy: Trái tim Valentine',
+                teachers_day: 'Đang chạy: Hoa tri ân 20/11'
+            };
+            return labels[theme] || labels.off;
+        }
+
+        function drawFivePointStar(ctx, cx, cy, outerR, innerR, color) {
+            ctx.beginPath();
+            for (let i = 0; i < 10; i++) {
+                const r = (i % 2 === 0) ? outerR : innerR;
+                const a = (Math.PI / 5) * i - Math.PI / 2;
+                const x = cx + Math.cos(a) * r;
+                const y = cy + Math.sin(a) * r;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        function drawFlower(ctx, size, petalColor, centerColor, petals = 5) {
+            ctx.fillStyle = petalColor;
+            for (let i = 0; i < petals; i++) {
+                ctx.save();
+                ctx.rotate((Math.PI * 2 / petals) * i);
+                ctx.beginPath();
+                ctx.ellipse(0, -size * 0.52, size * 0.34, size * 0.48, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
+            ctx.fillStyle = centerColor;
+            ctx.fill();
+        }
+
+        function drawSnowflake(ctx, size) {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+            ctx.lineWidth = Math.max(1, size * 0.12);
+            ctx.lineCap = "round";
+            for (let i = 0; i < 6; i++) {
+                ctx.save();
+                ctx.rotate((Math.PI / 3) * i);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -size);
+                ctx.moveTo(0, -size * 0.55);
+                ctx.lineTo(-size * 0.25, -size * 0.78);
+                ctx.moveTo(0, -size * 0.55);
+                ctx.lineTo(size * 0.25, -size * 0.78);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawVietnamFlag(ctx, size) {
+            const w = size * 1.9;
+            const h = size * 1.26;
+            ctx.fillStyle = "#da251d";
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w, h, 2) : ctx.rect(-w / 2, -h / 2, w, h);
+            ctx.fill();
+            drawFivePointStar(ctx, 0, 0, h * 0.34, h * 0.135, "#ffff00");
+        }
+
+        function drawRose(ctx, size, variant) {
+            if (variant === 0) {
+                // Cánh hoa hồng rơi mềm mại
+                ctx.fillStyle = "#e11d48";
+                ctx.beginPath();
+                ctx.ellipse(0, 0, size * 0.48, size * 0.72, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#fb7185";
+                ctx.beginPath();
+                ctx.ellipse(-size * 0.1, -size * 0.1, size * 0.22, size * 0.38, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Bông hoa hồng nhiều lớp
+                drawFlower(ctx, size, "#e11d48", "#9f1239", 5);
+                ctx.save();
+                ctx.rotate(0.4);
+                drawFlower(ctx, size * 0.62, "#fb7185", "#be123c", 5);
+                ctx.restore();
+            }
+        }
+
+        function drawHeart(ctx, size, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, size * 0.35);
+            ctx.bezierCurveTo(-size, -size * 0.35, -size * 0.55, -size * 1.05, 0, -size * 0.35);
+            ctx.bezierCurveTo(size * 0.55, -size * 1.05, size, -size * 0.35, 0, size * 0.35);
+            ctx.fill();
+        }
+
+        function startSeasonalEffect(mode = 'auto') {
+            const canvas = document.getElementById('seasonalEffectCanvas');
+            if (!canvas) return;
+            const resolvedTheme = (mode === 'auto') ? detectVietnameseHolidayTheme() : mode;
+
+            const lbl = document.getElementById('seasonalActiveLabel');
+            if (lbl) lbl.textContent = getSeasonalThemeLabel(resolvedTheme);
+
+            if (seasonalAnimFrameId) {
+                cancelAnimationFrame(seasonalAnimFrameId);
+                seasonalAnimFrameId = null;
+            }
+            currentActiveSeasonalTheme = resolvedTheme;
+
+            if (!resolvedTheme || resolvedTheme === 'off') {
+                canvas.classList.add('hidden');
+                const ctxClear = canvas.getContext('2d');
+                if (ctxClear) ctxClear.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+
+            canvas.classList.remove('hidden');
+            const ctx = canvas.getContext('2d');
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resizeCanvas();
+            window.onresize = resizeCanvas;
+
+            const isMobile = window.innerWidth < 768;
+            const count = isMobile ? 22 : 36;
+            const particles = [];
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height * 0.2,
+                    size: 7 + Math.random() * 8,
+                    speedY: 0.7 + Math.random() * 1.35,
+                    speedX: (Math.random() - 0.5) * 0.7,
+                    swayAmp: 0.5 + Math.random() * 1.2,
+                    swayPhase: Math.random() * Math.PI * 2,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.03,
+                    opacity: 0.65 + Math.random() * 0.35,
+                    variant: Math.floor(Math.random() * 3)
+                });
+            }
+
+            function tick() {
+                if (currentActiveSeasonalTheme !== resolvedTheme) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (const p of particles) {
+                    p.y += p.speedY;
+                    p.swayPhase += 0.02;
+                    p.x += p.speedX + Math.sin(p.swayPhase) * p.swayAmp * 0.5;
+                    p.angle += p.spin;
+
+                    if (p.y > canvas.height + 30) {
+                        p.y = -24;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    if (p.x > canvas.width + 30) p.x = -20;
+                    if (p.x < -30) p.x = canvas.width + 20;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.globalAlpha = p.opacity;
+
+                    if (resolvedTheme === 'noel') {
+                        if (p.variant === 0) {
+                            ctx.fillStyle = "rgba(255,255,255,0.9)";
+                            ctx.beginPath();
+                            ctx.arc(0, 0, p.size * 0.38, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else {
+                            drawSnowflake(ctx, p.size * 0.85);
+                        }
+                    } else if (resolvedTheme === 'tet_am') {
+                        if (p.variant === 2) {
+                            drawFlower(ctx, p.size * 0.9, "#f472b6", "#be185d", 5); // Hoa đào
+                        } else {
+                            drawFlower(ctx, p.size * 0.95, "#facc15", "#b45309", 5); // Hoa mai vàng
+                        }
+                    } else if (resolvedTheme === 'tet_duong') {
+                        const colors = ["#facc15", "#38bdf8", "#f43f5e", "#34d399", "#fbbf24"];
+                        if (p.variant === 0) {
+                            drawFivePointStar(ctx, 0, 0, p.size * 0.75, p.size * 0.32, colors[p.variant]);
+                        } else {
+                            ctx.fillStyle = colors[(p.variant + Math.floor(p.size)) % colors.length];
+                            ctx.fillRect(-p.size * 0.45, -p.size * 0.25, p.size * 0.9, p.size * 0.45);
+                        }
+                    } else if (resolvedTheme === 'womens_day') {
+                        drawRose(ctx, p.size * 0.9, p.variant === 0 ? 0 : 1);
+                    } else if (resolvedTheme === 'reunification') {
+                        if (p.variant === 2) {
+                            drawFivePointStar(ctx, 0, 0, p.size * 0.75, p.size * 0.32, "#facc15");
+                        } else {
+                            ctx.rotate(-p.angle * 0.65); // Giữ lá cờ nghiêng nhẹ tự nhiên
+                            drawVietnamFlag(ctx, p.size * 0.88);
+                        }
+                    } else if (resolvedTheme === 'valentine') {
+                        drawHeart(ctx, p.size * 0.85, p.variant === 0 ? "#ec4899" : "#ef4444");
+                    } else if (resolvedTheme === 'teachers_day') {
+                        if (p.variant === 0) {
+                            drawFlower(ctx, p.size * 0.95, "#f59e0b", "#78350f", 8); // Hoa hướng dương
+                        } else {
+                            drawRose(ctx, p.size * 0.85, 1);
+                        }
+                    }
+                    ctx.restore();
+                }
+
+                seasonalAnimFrameId = requestAnimationFrame(tick);
+            }
+
+            seasonalAnimFrameId = requestAnimationFrame(tick);
+        }
 
         // Khởi chạy hệ thống
         loadConfig();
