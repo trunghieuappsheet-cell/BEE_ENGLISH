@@ -1659,6 +1659,105 @@
         let lastRenderedSnapshot = {};
         let brokenJsonKeys = new Set();
 
+        const SHEET_CELL_SAFE_LIMIT = 45000;
+        const CHUNK_MARKER_PREFIX = "__CHUNKED__:";
+
+        // Tự động ghép lại các ô dữ liệu đã được chia nhỏ khi tải từ Google Sheet
+        function unpackChunkedFieldsFromSheet(cfg) {
+            if (!cfg || typeof cfg !== 'object') return cfg;
+            const keys = Object.keys(cfg);
+            const chunkKeysToDelete = [];
+            keys.forEach(k => {
+                const val = cfg[k];
+                if (typeof val === 'string' && val.startsWith(CHUNK_MARKER_PREFIX)) {
+                    const count = parseInt(val.slice(CHUNK_MARKER_PREFIX.length), 10);
+                    if (!isNaN(count) && count > 0) {
+                        let combined = "";
+                        for (let i = 0; i < count; i++) {
+                            const ck = `${k}__chunk_${i}`;
+                            if (cfg[ck] !== undefined && cfg[ck] !== null) {
+                                combined += String(cfg[ck]);
+                            }
+                            chunkKeysToDelete.push(ck);
+                        }
+                        cfg[k] = combined;
+                    }
+                }
+            });
+            // Dọn các khóa __chunk_ khỏi bộ nhớ làm việc
+            Object.keys(cfg).forEach(k => {
+                if (k.includes('__chunk_')) chunkKeysToDelete.push(k);
+            });
+            chunkKeysToDelete.forEach(ck => { delete cfg[ck]; });
+            return cfg;
+        }
+
+        // Tự động chia nhỏ bất kỳ trường nào vượt quá 45.000 ký tự để không bao giờ bị lỗi giới hạn 50.000 ký tự/ô của Google Sheet
+        function packLargeFieldsForSheet(payload, existingServerRawKeys = []) {
+            const packed = {};
+            const activeChunkKeys = new Set();
+
+            for (const k in payload) {
+                if (k.includes('__chunk_')) continue;
+                const val = (payload[k] !== undefined && payload[k] !== null) ? String(payload[k]) : "";
+                if (val.length > SHEET_CELL_SAFE_LIMIT) {
+                    const totalChunks = Math.ceil(val.length / SHEET_CELL_SAFE_LIMIT);
+                    packed[k] = CHUNK_MARKER_PREFIX + totalChunks;
+                    for (let i = 0; i < totalChunks; i++) {
+                        const ck = `${k}__chunk_${i}`;
+                        packed[ck] = val.slice(i * SHEET_CELL_SAFE_LIMIT, (i + 1) * SHEET_CELL_SAFE_LIMIT);
+                        activeChunkKeys.add(ck);
+                    }
+                } else {
+                    packed[k] = val;
+                }
+            }
+
+            // Xóa trắng các ô __chunk_ cũ không còn dùng nữa
+            (existingServerRawKeys || []).forEach(rk => {
+                if (rk.includes('__chunk_') && !activeChunkKeys.has(rk)) {
+                    packed[rk] = "";
+                }
+            });
+
+            return packed;
+        }
+
+        // Tự động chuyển ảnh dán trực tiếp (base64 lớn) trong nội dung thành link ảnh Google Drive để nhẹ Sheet
+        async function replaceHeavyBase64ImagesInString(str) {
+            if (!str || typeof str !== 'string' || !str.includes('data:image/')) return str;
+            const regex = /data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]{2000,}/g;
+            const matches = str.match(regex);
+            if (!matches || matches.length === 0) return str;
+
+            let updated = str;
+            const uniqueMatches = [...new Set(matches)];
+            for (const dataUri of uniqueMatches) {
+                try {
+                    const mimeMatch = dataUri.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
+                    const mimeType = mimeMatch ? mimeMatch[1] : 'image/png';
+                    const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png';
+                    const upRes = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        redirect: 'follow',
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({
+                            action: 'upload_image',
+                            filename: `studybee_inline_${Date.now()}_${Math.floor(Math.random()*1000)}.${ext}`,
+                            mimeType: mimeType,
+                            base64: dataUri
+                        })
+                    }).then(r => r.json());
+                    if (upRes && upRes.success && upRes.url) {
+                        updated = updated.split(dataUri).join(upRes.url);
+                    }
+                } catch (e) {
+                    console.warn("Không thể tự đẩy ảnh inline lên Drive, sẽ dùng cơ chế chia nhỏ ô:", e);
+                }
+            }
+            return updated;
+        }
+
         function buildCurrentSerializedSnapshot() {
             const snap = Object.assign({}, currentConfig);
             snap.link_phone = normalizePhoneString(snap.link_phone);
@@ -2494,6 +2593,7 @@
                         fetchedConfig[k] = "";
                     }
                 }
+                unpackChunkedFieldsFromSheet(fetchedConfig);
                 fetchedConfig.link_phone = normalizePhoneString(fetchedConfig.link_phone);
 
                 sanitizeLegacyEECData(fetchedConfig);
@@ -2542,6 +2642,7 @@
                 const cachedStr = safeGetStorage(CONFIG_CACHE_KEY);
                 if (cachedStr) {
                     const cachedObj = JSON.parse(cachedStr);
+                    unpackChunkedFieldsFromSheet(cachedObj);
                     sanitizeLegacyEECData(cachedObj);
                     currentConfig = cachedObj;
                     parseConfigToArrays(currentConfig);
@@ -5022,12 +5123,25 @@ ${teachersText}
             try {
                 // Kéo bản mới nhất từ Google Sheet ngay trước khi ghi để chỉ trộn đúng các trường vừa sửa,
                 // tuyệt đối không ghi đè hay reset bất kỳ trường nào khác trên Google Sheet!
+                // Tự động đẩy ảnh base64 dán trực tiếp trong các trường vừa sửa lên Google Drive để giảm dung lượng
+                for (const ck in changedKeys) {
+                    if (typeof changedKeys[ck] === 'string' && changedKeys[ck].includes('data:image/') && ck !== 'logo' && ck !== 'favicon') {
+                        const cleanedStr = await replaceHeavyBase64ImagesInString(changedKeys[ck]);
+                        if (cleanedStr !== changedKeys[ck]) {
+                            changedKeys[ck] = cleanedStr;
+                            currentSnap[ck] = cleanedStr;
+                        }
+                    }
+                }
+
                 let baseServerConfig = Object.assign({}, lastServerConfig);
+                let freshRawKeys = [];
                 try {
                     const freshRes = await fetch(APPS_SCRIPT_URL + "?t=" + Date.now(), { redirect: "follow" });
                     if (freshRes.ok) {
                         const freshRaw = await freshRes.json();
                         if (freshRaw && typeof freshRaw === 'object' && !Array.isArray(freshRaw) && !freshRaw.error && freshRaw.success !== false && Object.keys(freshRaw).length > 0) {
+                            freshRawKeys = Object.keys(freshRaw);
                             const normalizedFresh = {};
                             for (const k in freshRaw) {
                                 if (freshRaw[k] !== undefined && freshRaw[k] !== null) {
@@ -5036,6 +5150,7 @@ ${teachersText}
                                     normalizedFresh[k] = "";
                                 }
                             }
+                            unpackChunkedFieldsFromSheet(normalizedFresh);
                             baseServerConfig = normalizedFresh;
                         }
                     }
@@ -5053,11 +5168,14 @@ ${teachersText}
                 const payloadToSave = Object.assign({}, baseServerConfig, changedKeys);
                 safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(Object.assign({}, currentSnap, payloadToSave)));
 
+                // Tự động chia nhỏ mọi ô vượt quá 45.000 ký tự trước khi gửi lên Google Sheet
+                const packedPayload = packLargeFieldsForSheet(payloadToSave, freshRawKeys);
+
                 let response = await fetch(APPS_SCRIPT_URL, {
                     method: 'POST',
                     redirect: 'follow',
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ action: 'update_config', data: payloadToSave })
+                    body: JSON.stringify({ action: 'update_config', data: packedPayload })
                 });
                 let res = await response.json();
 
