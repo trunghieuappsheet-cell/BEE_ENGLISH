@@ -266,9 +266,9 @@
             <button type="button" id="openSettingsModalBtn" class="bg-blue-600 text-white font-bold px-4 py-2.5 rounded-full shadow-xl hover:bg-blue-700 transition flex items-center gap-1.5 text-sm">
                 <i class="fa fa-cogs"></i> Cài đặt Web, OG & AI
             </button>
-            <button type="button" onclick="syncFromGoogleSheetNow()" class="bg-indigo-600 text-white font-bold px-4 py-2.5 rounded-full shadow-xl hover:bg-indigo-700 transition flex items-center gap-1.5 text-sm">
-                <i class="fa fa-cloud-arrow-down"></i> Tải lại từ Sheet
-            </button>
+            <button type="button" onclick="syncFromGoogleSheetNow()" class="bg-sky-600 text-white font-bold px-4 py-2.5 rounded-full shadow-xl hover:bg-sky-700 transition flex items-center gap-1.5 text-sm">
+            <i class="fa fa-rotate"></i> Tải lại dữ liệu
+        </button>
             <button type="button" id="saveChangesBtn" class="bg-green-600 text-white font-bold px-6 py-2.5 rounded-full shadow-2xl hover:bg-green-700 transition flex items-center gap-2 text-sm">
                 <i class="fa fa-save"></i> LƯU GIAO DIỆN
             </button>
@@ -1381,6 +1381,16 @@
                         </div>
                     </div>
                 </div>
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl mt-4">
+                    <h4 class="font-bold text-amber-800 text-sm mb-2 flex items-center gap-2">
+                        <i class="fa fa-database"></i> Sao lưu &amp; Khôi phục dữ liệu (Google Drive JSON)
+                    </h4>
+                    <p class="text-xs text-gray-600 mb-3">Nạp lại tệp <b>studybee_config.json</b> để khôi phục toàn bộ cấu hình website lên Google Drive.</p>
+                    <button type="button" onclick="document.getElementById('importConfigJsonInput').click()" class="bg-amber-500 text-white font-bold px-4 py-2 rounded-lg shadow hover:bg-amber-600 transition inline-flex items-center gap-2 text-xs">
+                        <i class="fa fa-file-import"></i> Nạp JSON lên Drive
+                    </button>
+                    <input type="file" id="importConfigJsonInput" accept=".json,application/json" class="hidden" onchange="importConfigJsonFile(this)">
+                </div>
             </div>
 
             <div class="mt-6 flex justify-end gap-3">
@@ -1649,7 +1659,7 @@
 
     <!-- LOGIC XỬ LÝ CHÍNH & ĐỒNG BỘ ĐA TRÌNH DUYỆT -->
     <script>
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzy58U2WyTgO8Pia0JxVPLeAzEKV1yTsqAv2JDZQ8JSxA-OxNFqAfo_fGFhA5b-L7_x6w/exec";
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz9cysuEl0HwZO9IEKnk4iKkA6A27-8gEse51CI-5zCHENrSMWnBFm__fUAL3tcuYu6Cg/exec";
         const CONFIG_CACHE_KEY = "studybee_config_cache_v6";
 
         let isServerConfigLoaded = false;
@@ -1658,6 +1668,7 @@
         let lastServerConfig = {};
         let lastRenderedSnapshot = {};
         let brokenJsonKeys = new Set();
+        let isDriveJsonBackend = false;
 
         const SHEET_CELL_SAFE_LIMIT = 45000;
         const CHUNK_MARKER_PREFIX = "__CHUNKED__:";
@@ -2585,8 +2596,12 @@
                     throw new Error("Invalid or empty config payload from Google Sheet");
                 }
 
+                if (rawConfig._meta && rawConfig._meta.storage === 'google_drive_json') {
+                    isDriveJsonBackend = true;
+                }
                 let fetchedConfig = {};
                 for (let k in rawConfig) {
+                    if (k === '_meta') continue;
                     if (rawConfig[k] !== undefined && rawConfig[k] !== null) {
                         fetchedConfig[k] = (typeof rawConfig[k] === 'object') ? JSON.stringify(rawConfig[k]) : String(rawConfig[k]);
                     } else {
@@ -2633,6 +2648,67 @@
 
         async function syncFromGoogleSheetNow() {
             await fetchConfigFromServer(true);
+        }
+
+        async function importConfigJsonFile(inputEl) {
+            const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    showCustomToast("File JSON không đúng định dạng cấu hình!", true);
+                    return;
+                }
+                const cleanData = {};
+                for (const k in parsed) {
+                    if (k === '_meta') continue;
+                    if (parsed[k] !== undefined && parsed[k] !== null) {
+                        cleanData[k] = (typeof parsed[k] === 'object') ? JSON.stringify(parsed[k]) : String(parsed[k]);
+                    } else {
+                        cleanData[k] = "";
+                    }
+                }
+                cleanData.link_phone = normalizePhoneString(cleanData.link_phone);
+
+                const syncBadge = document.getElementById('syncStatusIndicator');
+                if (syncBadge) {
+                    syncBadge.innerHTML = '<i class="fa fa-spinner fa-spin text-amber-400"></i> Đang nạp JSON lên Google Drive...';
+                    syncBadge.classList.remove('hidden');
+                }
+
+                const resp = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: 'update_config', mode: 'replace', data: cleanData })
+                });
+                const res = await resp.json();
+                if (res && res.success) {
+                    if (res.storage === 'google_drive_json') isDriveJsonBackend = true;
+                    lastServerConfig = Object.assign({}, cleanData);
+                    currentConfig = Object.assign({}, cleanData);
+                    parseConfigToArrays(currentConfig);
+                    initDefaultDataIfEmpty();
+                    lastRenderedSnapshot = buildCurrentSerializedSnapshot();
+                    isServerConfigLoaded = true;
+                    hasUnsavedInlineEdits = false;
+                    safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(lastRenderedSnapshot));
+                    renderAllSectionsSafely();
+                    if (syncBadge) {
+                        syncBadge.innerHTML = '<i class="fa fa-check-circle"></i> Đã nạp JSON lên Google Drive';
+                        setTimeout(() => syncBadge.classList.add('hidden'), 3500);
+                    }
+                    showCustomToast("Đã nạp toàn bộ dữ liệu từ file JSON lên Google Drive thành công!");
+                } else {
+                    showCustomToast("Lỗi khi nạp JSON lên Drive: " + (res?.message || "Không xác định"), true);
+                }
+            } catch (err) {
+                console.error("importConfigJsonFile err:", err);
+                showCustomToast("Lỗi đọc hoặc gửi file JSON: " + err.message, true);
+            } finally {
+                inputEl.value = '';
+            }
         }
 
         async function loadConfig() {
@@ -5134,62 +5210,79 @@ ${teachersText}
                     }
                 }
 
-                let baseServerConfig = Object.assign({}, lastServerConfig);
-                let freshRawKeys = [];
-                try {
-                    const freshRes = await fetch(APPS_SCRIPT_URL + "?t=" + Date.now(), { redirect: "follow" });
-                    if (freshRes.ok) {
-                        const freshRaw = await freshRes.json();
-                        if (freshRaw && typeof freshRaw === 'object' && !Array.isArray(freshRaw) && !freshRaw.error && freshRaw.success !== false && Object.keys(freshRaw).length > 0) {
-                            freshRawKeys = Object.keys(freshRaw);
-                            const normalizedFresh = {};
-                            for (const k in freshRaw) {
-                                if (freshRaw[k] !== undefined && freshRaw[k] !== null) {
-                                    normalizedFresh[k] = (typeof freshRaw[k] === 'object') ? JSON.stringify(freshRaw[k]) : String(freshRaw[k]);
-                                } else {
-                                    normalizedFresh[k] = "";
-                                }
-                            }
-                            unpackChunkedFieldsFromSheet(normalizedFresh);
-                            baseServerConfig = normalizedFresh;
-                        }
-                    }
-                } catch (freshErr) {
-                    console.warn("Không kéo được bản tươi trước khi lưu, dùng lastServerConfig:", freshErr);
-                }
-
                 // Nếu không có thay đổi nào so với bản đã tải và là lưu im lặng thì bỏ qua
                 if (Object.keys(changedKeys).length === 0 && isSilent) {
                     isSavingToSheet = false;
                     return;
                 }
 
-                // Chỉ ghi đè đúng các khóa người dùng thực sự vừa thay đổi lên trên bản gốc tươi từ Sheet
-                const payloadToSave = Object.assign({}, baseServerConfig, changedKeys);
-                safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(Object.assign({}, currentSnap, payloadToSave)));
+                let response, res, savedSnapshot;
+                if (isDriveJsonBackend) {
+                    // CHẾ ĐỘ GOOGLE DRIVE JSON SIÊU NHANH: Chỉ gửi đúng các trường thay đổi (PATCH) trong 1 request duy nhất!
+                    const patchData = (Object.keys(changedKeys).length > 0) ? changedKeys : currentSnap;
+                    savedSnapshot = Object.assign({}, lastServerConfig, patchData);
+                    safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(Object.assign({}, currentSnap, savedSnapshot)));
 
-                // Tự động chia nhỏ mọi ô vượt quá 45.000 ký tự trước khi gửi lên Google Sheet
-                const packedPayload = packLargeFieldsForSheet(payloadToSave, freshRawKeys);
+                    response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        redirect: 'follow',
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ action: 'update_config', mode: 'patch', data: patchData })
+                    });
+                    res = await response.json();
+                } else {
+                    // Chế độ dự phòng tương thích Sheet cũ (nếu chưa cập nhật Code.gs mới)
+                    let baseServerConfig = Object.assign({}, lastServerConfig);
+                    let freshRawKeys = [];
+                    try {
+                        const freshRes = await fetch(APPS_SCRIPT_URL + "?t=" + Date.now(), { redirect: "follow" });
+                        if (freshRes.ok) {
+                            const freshRaw = await freshRes.json();
+                            if (freshRaw && typeof freshRaw === 'object' && !Array.isArray(freshRaw) && !freshRaw.error && freshRaw.success !== false && Object.keys(freshRaw).length > 0) {
+                                freshRawKeys = Object.keys(freshRaw);
+                                const normalizedFresh = {};
+                                for (const k in freshRaw) {
+                                    if (k === '_meta') continue;
+                                    if (freshRaw[k] !== undefined && freshRaw[k] !== null) {
+                                        normalizedFresh[k] = (typeof freshRaw[k] === 'object') ? JSON.stringify(freshRaw[k]) : String(freshRaw[k]);
+                                    } else {
+                                        normalizedFresh[k] = "";
+                                    }
+                                }
+                                unpackChunkedFieldsFromSheet(normalizedFresh);
+                                baseServerConfig = normalizedFresh;
+                            }
+                        }
+                    } catch (freshErr) {
+                        console.warn("Không kéo được bản tươi trước khi lưu, dùng lastServerConfig:", freshErr);
+                    }
 
-                let response = await fetch(APPS_SCRIPT_URL, {
-                    method: 'POST',
-                    redirect: 'follow',
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ action: 'update_config', data: packedPayload })
-                });
-                let res = await response.json();
+                    savedSnapshot = Object.assign({}, baseServerConfig, changedKeys);
+                    safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(Object.assign({}, currentSnap, savedSnapshot)));
+                    const packedPayload = packLargeFieldsForSheet(savedSnapshot, freshRawKeys);
+
+                    response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        redirect: 'follow',
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ action: 'update_config', data: packedPayload })
+                    });
+                    res = await response.json();
+                }
 
                 if (res && res.success) {
-                    lastServerConfig = Object.assign({}, payloadToSave);
+                    if (res.storage === 'google_drive_json') isDriveJsonBackend = true;
+                    lastServerConfig = Object.assign({}, savedSnapshot);
                     lastRenderedSnapshot = Object.assign({}, currentSnap, changedKeys);
                     currentConfig = Object.assign({}, currentConfig, changedKeys);
                     isServerConfigLoaded = true;
                     hasUnsavedInlineEdits = false;
+                    const storageLabel = isDriveJsonBackend ? "Google Drive JSON" : "Google Sheet";
                     if (!isSilent) {
-                        showCustomToast("Đã lưu và đồng bộ toàn bộ dữ liệu (bao gồm trang con khóa học) lên Google Sheet!");
+                        showCustomToast(`Đã lưu và đồng bộ nhanh toàn bộ dữ liệu lên ${storageLabel}!`);
                     }
                     if (syncBadge) {
-                        syncBadge.innerHTML = '<i class="fa fa-check-circle"></i> Đã đồng bộ Google Sheet';
+                        syncBadge.innerHTML = `<i class="fa fa-check-circle"></i> Đã đồng bộ ${storageLabel}`;
                         syncBadge.classList.remove('hidden');
                         setTimeout(() => syncBadge.classList.add('hidden'), 3000);
                     }
