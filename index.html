@@ -1656,7 +1656,38 @@
         let isSavingToSheet = false;
         let pendingSaveAfterCurrent = false;
         let lastServerConfig = {};
+        let lastRenderedSnapshot = {};
         let brokenJsonKeys = new Set();
+
+        function buildCurrentSerializedSnapshot() {
+            const snap = Object.assign({}, currentConfig);
+            snap.link_phone = normalizePhoneString(snap.link_phone);
+            const arrayFieldMap = {
+                menuData: menuArray,
+                aboutPageData: aboutPageObj,
+                teacherPageData: teacherPageObj,
+                bannersData: bannersArray,
+                eventsData: eventsArray,
+                reasonsData: reasonsArray,
+                coursesData: coursesArray,
+                teachersData: teachersArray,
+                achievementsData: achievementsArray,
+                testimonialsData: testimonialsArray,
+                studentVideosData: studentVideosArray,
+                newsData: newsArray,
+                communityData: communityArray,
+                studentTypesData: studentTypesArray,
+                leadStatusesData: leadStatusesArray
+            };
+            for (const key in arrayFieldMap) {
+                if (brokenJsonKeys.has(key) && lastServerConfig[key]) {
+                    snap[key] = lastServerConfig[key];
+                } else {
+                    snap[key] = JSON.stringify(arrayFieldMap[key]);
+                }
+            }
+            return snap;
+        }
 
         function safeGetStorage(key, fallback = null) {
             try {
@@ -2471,10 +2502,11 @@
                 currentConfig = Object.assign({}, fetchedConfig);
                 parseConfigToArrays(currentConfig);
                 initDefaultDataIfEmpty();
+                lastRenderedSnapshot = buildCurrentSerializedSnapshot();
                 isServerConfigLoaded = true;
                 hasUnsavedInlineEdits = false;
 
-                safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(currentConfig));
+                safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(lastRenderedSnapshot));
                 renderAllSectionsSafely();
 
                 if (syncBadge && safeGetStorage('role') === 'admin') {
@@ -3029,6 +3061,7 @@
         }
 
         async function addCourseSubItem() {
+            harvestAllLiveDomEdits();
             const cIdx = findCourseIndexById(activeCourseId);
             if (cIdx < 0) return;
             if (!Array.isArray(coursesArray[cIdx].subCourses)) coursesArray[cIdx].subCourses = [];
@@ -3716,6 +3749,7 @@
                 return;
             }
             if (activeReasonIconIndex === null) return;
+            harvestAllLiveDomEdits();
             reasonsArray[activeReasonIconIndex].icon = iconClass;
             reasonsArray[activeReasonIconIndex].color = pickedColor;
             renderReasonsSection();
@@ -3970,6 +4004,7 @@
         }
 
         async function addAchievementCard() {
+            harvestAllLiveDomEdits();
             achievementsArray.push({
                 number: "100%",
                 label: "Thành tựu nổi bật mới"
@@ -4974,39 +5009,50 @@ ${teachersText}
             // Thu thập toàn bộ nội dung vừa chỉnh sửa trên DOM
             harvestAllLiveDomEdits();
 
-            currentConfig.link_phone = normalizePhoneString(currentConfig.link_phone);
-            const arrayFieldMap = {
-                menuData: menuArray,
-                aboutPageData: aboutPageObj,
-                teacherPageData: teacherPageObj,
-                bannersData: bannersArray,
-                eventsData: eventsArray,
-                reasonsData: reasonsArray,
-                coursesData: coursesArray,
-                teachersData: teachersArray,
-                achievementsData: achievementsArray,
-                testimonialsData: testimonialsArray,
-                studentVideosData: studentVideosArray,
-                newsData: newsArray,
-                communityData: communityArray,
-                studentTypesData: studentTypesArray,
-                leadStatusesData: leadStatusesArray
-            };
-            for (const key in arrayFieldMap) {
-                if (brokenJsonKeys.has(key) && lastServerConfig[key]) {
-                    currentConfig[key] = lastServerConfig[key];
-                } else {
-                    currentConfig[key] = JSON.stringify(arrayFieldMap[key]);
+            const currentSnap = buildCurrentSerializedSnapshot();
+            const changedKeys = {};
+            for (const key in currentSnap) {
+                const newVal = String(currentSnap[key] ?? "");
+                const prevVal = String(lastRenderedSnapshot[key] ?? "");
+                if (newVal !== prevVal) {
+                    changedKeys[key] = currentSnap[key];
                 }
             }
 
-            // Gộp với bản gốc từ Sheet để không bao giờ làm rơi hoặc reset các khóa khác trên Sheet
-            const payloadToSave = Object.assign({}, lastServerConfig, currentConfig);
-            currentConfig = payloadToSave;
-
-            safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(payloadToSave));
-
             try {
+                // Kéo bản mới nhất từ Google Sheet ngay trước khi ghi để chỉ trộn đúng các trường vừa sửa,
+                // tuyệt đối không ghi đè hay reset bất kỳ trường nào khác trên Google Sheet!
+                let baseServerConfig = Object.assign({}, lastServerConfig);
+                try {
+                    const freshRes = await fetch(APPS_SCRIPT_URL + "?t=" + Date.now(), { redirect: "follow" });
+                    if (freshRes.ok) {
+                        const freshRaw = await freshRes.json();
+                        if (freshRaw && typeof freshRaw === 'object' && !Array.isArray(freshRaw) && !freshRaw.error && freshRaw.success !== false && Object.keys(freshRaw).length > 0) {
+                            const normalizedFresh = {};
+                            for (const k in freshRaw) {
+                                if (freshRaw[k] !== undefined && freshRaw[k] !== null) {
+                                    normalizedFresh[k] = (typeof freshRaw[k] === 'object') ? JSON.stringify(freshRaw[k]) : String(freshRaw[k]);
+                                } else {
+                                    normalizedFresh[k] = "";
+                                }
+                            }
+                            baseServerConfig = normalizedFresh;
+                        }
+                    }
+                } catch (freshErr) {
+                    console.warn("Không kéo được bản tươi trước khi lưu, dùng lastServerConfig:", freshErr);
+                }
+
+                // Nếu không có thay đổi nào so với bản đã tải và là lưu im lặng thì bỏ qua
+                if (Object.keys(changedKeys).length === 0 && isSilent) {
+                    isSavingToSheet = false;
+                    return;
+                }
+
+                // Chỉ ghi đè đúng các khóa người dùng thực sự vừa thay đổi lên trên bản gốc tươi từ Sheet
+                const payloadToSave = Object.assign({}, baseServerConfig, changedKeys);
+                safeSetStorage(CONFIG_CACHE_KEY, JSON.stringify(Object.assign({}, currentSnap, payloadToSave)));
+
                 let response = await fetch(APPS_SCRIPT_URL, {
                     method: 'POST',
                     redirect: 'follow',
@@ -5017,6 +5063,8 @@ ${teachersText}
 
                 if (res && res.success) {
                     lastServerConfig = Object.assign({}, payloadToSave);
+                    lastRenderedSnapshot = Object.assign({}, currentSnap, changedKeys);
+                    currentConfig = Object.assign({}, currentConfig, changedKeys);
                     isServerConfigLoaded = true;
                     hasUnsavedInlineEdits = false;
                     if (!isSilent) {
